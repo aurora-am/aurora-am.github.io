@@ -4314,14 +4314,45 @@ function renderEchelonSummary(containerId) {
   var topLevel = streaks.length ? streaks[0] : null;
   var topNames = topLevel ? (topLevel.stocks || []).map(function (s) { return normStock(s).name; }).filter(Boolean) : [];
 
-  // 板块核心方向：统计连板≥2 个股的板块（reason）
-  var sectorCount = {};
+  // ===== 连板资金聚焦（2026-11-29 重构）=====
+  // 旧口径：按 reason（东财行业）统计连板只数取 Top5 —— 三大缺陷：
+  //   ① 行业≠题材：克来机电是机器人/人形机器人概念空间龙，却被标成"汽车零部"1只 → 挤出 Top5；
+  //   ② "机器人"是概念，快照无概念字段 → 永远显示不出来；
+  //   ③ 只按只数、不按连板高度 → 6板空间龙的权重被1板票稀释。
+  // 新口径：连板高度加权分（Σstreak）+ 只数 + 最高板；题材走 topicOf()（概念优先，行业兜底）。
+  var CONCEPT_TAG = {
+    '603960': '机器人/人形机器人'   // 克来机电：westock 公司简介「工业机器人系统集成」+ 机器人概念/人形机器人成分双重核验
+  };
+  function topicOf(st) {
+    var s = normStock(st);
+    return CONCEPT_TAG[s.code] || s.reason || '';
+  }
+  var topicStat = {};
   list.filter(function (s) { return (s.streak || 1) >= 2; }).forEach(function (s) {
-    var sec = normStock(s).reason || '';
-    if (sec) sectorCount[sec] = (sectorCount[sec] || 0) + 1;
+    var st = normStock(s);
+    var topic = topicOf(st);
+    if (!topic) return;
+    var lb = parseInt(st.streak, 10) || 1;
+    if (!topicStat[topic]) topicStat[topic] = { n: 0, score: 0, maxLb: 0, leaders: [] };
+    topicStat[topic].n += 1;                 // 连板只数
+    topicStat[topic].score += lb;            // 连板高度加权分：6板记6分
+    if (lb > topicStat[topic].maxLb) topicStat[topic].maxLb = lb;
+    if (lb >= 3) topicStat[topic].leaders.push(st.name + '(' + lb + '板)');
   });
-  var topSectors = Object.keys(sectorCount).map(function (k) { return { name: k, n: sectorCount[k] }; })
-    .sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
+  // 排序：加权分优先 → 最高板 → 只数
+  var topSectors = Object.keys(topicStat).map(function (k) {
+      return { name: k, n: topicStat[k].n, score: topicStat[k].score,
+               maxLb: topicStat[k].maxLb, leaders: topicStat[k].leaders };
+    }).sort(function (a, b) { return b.score - a.score || b.maxLb - a.maxLb || b.n - a.n; }).slice(0, 6);
+
+  // 空间龙（最高板梯队）题材单独提示
+  var topLeaders = [];
+  if (topLevel && topLevel.stocks && topLevel.stocks.length) {
+    topLevel.stocks.forEach(function (nm) {
+      var st = normStock(byName[nm] || nm);
+      topLeaders.push({ name: st.name || nm, code: st.code, topic: topicOf(st), lb: maxStreak });
+    });
+  }
 
   // 梯队厚度描述
   var levels = streaks.map(function (s) { return parseInt(s.level, 10) || 0; }).filter(function (v) { return v > 0; });
@@ -4354,7 +4385,7 @@ function renderEchelonSummary(containerId) {
     }).join('，');
     thicknessTxt += '各层分布：' + lvDesc + '。';
     if (hasGap) {
-      var gapNote = (lu.gaps || []).map(function (g) { return g.note; }).join('；');
+      var gapNote = (lu.gaps || []).map(function (g) { return (g && typeof g === 'object') ? (g.note || g.level || '') : g; }).filter(Boolean).join('；');
       thicknessTxt += '<span style="color:#f59e0b;"> 注意：存在断层（' + gapNote + '），高位承接不足，警惕断板风险。</span>';
     } else {
       thicknessTxt += '<span style="color:#21a675;"> 梯队连续完整、无断层，接力结构健康。</span>';
@@ -4363,15 +4394,24 @@ function renderEchelonSummary(containerId) {
   }
   html += '</div>';
 
-  // 板块核心方向
+  // 连板资金聚焦（题材维度·按连板高度加权）
   html += '<div class="summary-block">';
-  html += '<div class="summary-title">🎯 板块核心方向</div>';
+  html += '<div class="summary-title">🎯 连板资金聚焦</div>';
+  if (topLeaders.length) {
+    html += '<p style="margin:2px 0 8px;">👑 空间龙：<b style="color:#e34d59;">'
+      + topLeaders.map(function (t) { return t.name; }).join('、')
+      + '</b>（' + maxStreak + '板）<span style="color:var(--text-secondary,#5a6a7e); font-size:12px;"> · 题材归属：'
+      + topLeaders.map(function (t) { return t.topic || '未分类'; }).join('、') + '</span></p>';
+  }
   if (!topSectors.length) {
-    html += '<p style="color:var(--text-secondary,#5a6a7e)">连板标的中暂无明显聚集板块。</p>';
+    html += '<p style="color:var(--text-secondary,#5a6a7e)">连板标的中暂无明显聚集方向。</p>';
   } else {
-    html += '<p>连板资金主要聚集于以下方向：</p><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">';
+    html += '<p>连板资金主要聚焦（题材维度，按连板高度加权；括号内为加权分/只数/最高板）：</p>'
+      + '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">';
     topSectors.forEach(function (s) {
-      html += '<span class="ov-badge" style="background:rgba(227,77,89,0.10); color:#e34d59; border:1px solid rgba(227,77,89,0.3); padding:3px 10px; border-radius:14px; font-size:12px; font-weight:600;">' + s.name + ' · ' + s.n + '只</span>';
+      var lbTxt = s.leaders.length ? ' · 高标:' + s.leaders.slice(0, 2).join('、') : '';
+      html += '<span class="ov-badge" style="background:rgba(227,77,89,0.10); color:#e34d59; border:1px solid rgba(227,77,89,0.3); padding:3px 10px; border-radius:14px; font-size:12px; font-weight:600;">'
+        + s.name + ' · ' + s.score + '分/' + s.n + '只/' + s.maxLb + '板' + lbTxt + '</span>';
     });
     html += '</div>';
   }
