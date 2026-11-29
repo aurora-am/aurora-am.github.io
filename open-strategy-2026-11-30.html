@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>明日开盘策略映射 · 11-27大阳次日</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#F7F6F2;color:#2C2C2A;line-height:1.62;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:#6B6A66;font-size:12px;margin-bottom:14px}
+.hero{background:#2C2C2A;color:#F7F6F2;border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.hero b{color:#FFD08A}
+.hero .k{font-size:13px;color:#C9C7C0;margin-top:6px}
+details{background:#fff;border:1px solid #E6E4DE;border-radius:12px;margin-bottom:10px;overflow:hidden}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:9px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#FAF9F6}
+summary .badge{margin-left:auto;font-size:11px;font-weight:400;color:#8A8880}
+.arrow{color:#9C9A92;transition:transform .2s;font-size:12px}
+details[open] .arrow{transform:rotate(90deg)}
+details[open] summary{border-bottom:1px solid #EFEDE7}
+.bd{padding:14px 16px}
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:720px){.scen{grid-template-columns:1fr}}
+.sc{border-radius:10px;padding:13px;border:1px solid}
+.sc.up{background:#FCEBEB;border-color:#F1C4C4}
+.sc.flat{background:#FAEEDA;border-color:#EFD9A8}
+.sc.down{background:#E8F1E4;border-color:#BFD8B6}
+.sc h3{margin:0 0 6px;font-size:15px}
+.sc .th{font-size:12px;color:#6B6A66;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed rgba(0,0,0,.12)}
+.sc ul{margin:6px 0;padding-left:17px}
+.sc li{margin:5px 0;font-size:13px}
+.lbl{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #EFEDE7;white-space:nowrap}
+th{color:#6B6A66;font-weight:500;background:#FAF9F6}
+tr:hover td{background:#F7F6F2}
+.nm{font-weight:600}
+.score{font-weight:700;color:#185FA5}
+.up{color:#A32D2D;font-weight:600}
+.down{color:#3F7A3F}
+.warn{color:#B5651D;font-weight:600}
+.ga{background:#FCEBEB;color:#A32D2D;padding:2px 7px;border-radius:5px;font-size:11px}
+.gb{background:#FAEEDA;color:#854F0B;padding:2px 7px;border-radius:5px;font-size:11px}
+.gc{background:#EDECE8;color:#77756E;padding:2px 7px;border-radius:5px;font-size:11px}
+.scroll{overflow-x:auto}
+.note{background:#FAEEDA;border:1px solid #EFD9A8;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#412402;margin:10px 0}
+.info{background:#E6F1FB;border:1px solid #B6D4F0;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#0B3557;margin:10px 0}
+.danger{background:#FCEBEB;border:1px solid #F1C4C4;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#6B1F1F;margin:10px 0}
+.tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;margin-right:5px}
+.t-red{background:#FCEBEB;color:#A32D2D}.t-amber{background:#FAEEDA;color:#854F0B}.t-blue{background:#E6F1FB;color:#185FA5}
+ul{margin:7px 0;padding-left:19px}li{margin:4px 0}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:13px}
+.node{background:#E6F1FB;border:1px solid #B6D4F0;border-radius:7px;padding:5px 9px}
+.node.hot{background:#FCEBEB;border-color:#F1C4C4;color:#A32D2D;font-weight:600}
+.arrowx{color:#9C9A92}
+.foot{text-align:center;color:#94928B;font-size:11px;padding:18px 4px}
+.mini{font-size:12px;color:#6B6A66}
+</style></head><body><div class="wrap">
+
+<div class="hero">
+<b>明日（周一 11/30）开盘策略映射</b>
+<div class="k">数据基准：2026-11-27 收盘 · 来源：东方财富妙想数据终端 · 全部为客观数据 + 条件化应对框架，非买卖指令</div>
+<div class="k">核心风向标：<b>证通电子 002197（3板一字、封成比3.07）</b> —— 算力/计算机主线总龙头，它的开盘表现决定后排能否参与</div>
+</div>
+
+<details open><summary><span>🎯</span><span>一、三种开盘情景 → 具体操作映射（盯盘主表）</span><span class="badge">高开 / 平开 / 低开 · 点击折叠</span><span class="arrow">›</span></summary>
+<div class="bd">
+<div class="scen">
+
+<div class="sc up"><h3>🔴 高开（大盘 / 主线高开 &gt;1%）</h3>
+<div class="th">情绪延续，但天量次日兑现压力最大</div>
+<ul>
+<li><span class="lbl">先看高标</span>：证通电子是否继续一字 / 9:35前快速回封。稳住=主线未退，才是后排参与前提。</li>
+<li><span class="lbl">后排可看</span>：计算机一进二 <b>浙大网新、云鼎科技、大位科技</b>；2板 <b>常山北明、拓维信息</b>（同主线外溢）。</li>
+<li><span class="lbl">回避</span>：高开&gt;5% 的 C级弱封票（克来机电6板封成比0.04、天圣制药换手46%）——高开恰恰是出货窗口。</li>
+<li><span class="lbl">节奏</span>：高开不追第一波，等 9:45 回踩不破均价线且放量再评估。</li>
+</ul></div>
+
+<div class="sc flat"><h3>🟡 平开（±0.5%）</h3>
+<div class="th">最健康的换手确认窗口，后排补涨主战场</div>
+<ul>
+<li><span class="lbl">先看高标</span>：A级强封票（证通电子/常山北明/中嘉博创）是否主动上攻、量能温和放大。</li>
+<li><span class="lbl">后排可看</span>：平开后快速拉板的强封票对应的首板 —— <b>捷荣技术（换手健康度满分）、浙大网新</b>。</li>
+<li><span class="lbl">吸筹票</span>：<b>思特威</b>（业绩真实、PE34.76最合理）若平开放量突破 90.21，符合悄悄吸筹后的启动特征。</li>
+<li><span class="lbl">节奏</span>：9:30-10:00 是黄金观察段，承接住再动；平开低走则整段放弃。</li>
+</ul></div>
+
+<div class="sc down"><h3>🟢 低开（&lt;-1%）</h3>
+<div class="th">天量后获利盘出逃，退潮概率上升</div>
+<ul>
+<li><span class="lbl">先看高标</span>：证通电子低开后能否快速翻红封板。翻红封=真强势；低开低走=全线退潮。</li>
+<li><span class="lbl">后排</span>：<b>一律不参与</b>。只保留 A级强封中走出独立行情的个股，其余观望。</li>
+<li><span class="lbl">回避</span>：全部 C级弱封 + 高位连板（克来机电、全筑股份、中央商场），退潮日杀伤最大。</li>
+<li><span class="lbl">外部变量</span>：融资保证金比例新规自 11/30 起施行（不低于80%），边际压制杠杆，低开日更要收敛。</li>
+</ul></div>
+
+</div>
+<div class="info"><b>一句话口诀：</b>高开看总龙头能否秒回封（稳住才做后排）｜平开看强封主动上攻（最佳观察窗）｜低开只看总龙头翻红（否则空仓）。<b>后排永远附属于高标</b>，龙头不强，后排无意义。</div>
+</div></details>
+
+<details><summary><span>🔗</span><span>二、高标对标 → 后排补涨图谱</span><span class="badge">龙头定方向，后排看外溢</span><span class="arrow">›</span></summary>
+<div class="bd">
+<div class="note"><b>方法：</b>当龙头一字板买不到，资金会外溢到同板块首板 / 低位2板。先锁定「龙头 → 所属主线 → 后排候选」链条，盘中只盯链条内的票，避免杂毛。</div>
+
+<div class="mini" style="margin-top:10px"><b>主线一：算力 / 计算机（周五涨停家数第二，63家，本轮最强扩散方向）</b></div>
+<div class="chain"><span class="node hot">总龙头 证通电子 3板一字</span><span class="arrowx">→</span><span class="node">常山北明 2板一字</span><span class="arrowx">→</span><span class="node">拓维信息 2板</span><span class="arrowx">→</span><span class="node">后排首板：浙大网新 / 云鼎科技 / 大位科技 / 天源迪科</span></div>
+
+<div class="mini" style="margin-top:12px"><b>主线二：电子 / 半导体（周五涨停家数第一，121家）</b></div>
+<div class="chain"><span class="node hot">大港股份 / 崇达技术 2板</span><span class="arrowx">→</span><span class="node">后排首板：捷荣技术 / 深圳华强</span><span class="arrowx">→</span><span class="node">吸筹票：思特威 / 嘉立创</span></div>
+
+<div class="mini" style="margin-top:12px"><b>主线三：通信（26家）</b></div>
+<div class="chain"><span class="node hot">中嘉博创 2板（封成比0.55）</span><span class="arrowx">→</span><span class="node">后排：鼎信通讯 / 中贝通信</span></div>
+
+<div class="danger"><b>情绪温度计（只看不参与）：</b>克来机电 6板（尾盘13:10才封、封成比仅0.04）、利君股份/全筑股份 4板、天圣制药 4板（换手46%）—— 这些是判断情绪高标是否炸板的温度计。<b>它们走弱→后排全部回避；它们继续一字→后排才有环境。</b></div>
+
+<div class="info"><b>后排上车三前提（缺一不可）：</b>① 所属主线龙头未炸板；② 个股竞价高开在合理区间（强势股高开过多反而兑现风险大）；③ 9:30-10:00 回踩有承接、不破均价线。三条同时满足才进入观察，任一不满足即放弃。</div>
+</div></details>
+
+<details><summary><span>🥈</span><span>三、一进二综合评分 · 收窄到3只</span><span class="badge">封成比×板块合力×换手健康×首封时间</span><span class="arrow">›</span></summary>
+<div class="bd">
+<div class="info">评分口径：封成比40% + 板块合力30% + 换手健康度20% + 首封时间10%。满分100，已剔除ST。"换手健康度"：2%-8%为最佳（分歧充分且不过热），过低说明换手未验证，过高说明分歧剧烈。</div>
+<div class="scroll"><table><tr><th>名称</th><th>代码</th><th>综合分</th><th>封成比</th><th>板块</th><th>首封</th><th>换手</th><th>提示</th></tr><tr><td class='nm'>浙大网新</td><td>600797</td><td class='score'>89.0</td><td>0.82</td><td>计算机</td><td>09:30:45</td><td>1.29%</td><td><span class="t-amber">换手偏低(分歧未验证)</span></td></tr><tr><td class='nm'>捷荣技术</td><td>002855</td><td class='score'>88.0</td><td>0.62</td><td>电子</td><td>09:59:30</td><td>4.05%</td><td><span class="t-blue">换手最健康</span></td></tr><tr><td class='nm'>云鼎科技</td><td>000409</td><td class='score'>85.6</td><td>0.66</td><td>计算机</td><td>09:39:03</td><td>1.87%</td><td><span class="t-amber">换手偏低</span></td></tr></table></div>
+<div class="note"><b>个股要点：</b>
+<ul>
+<li><b>浙大网新（89分）</b>：封成比0.82全场最高、9:30:45早盘封死、计算机主线合力最强。<span class="warn">短板：换手仅1.29%，分歧未验证</span>——一旦开板抛压可能集中，需看 Monday 承接。</li>
+<li><b>捷荣技术（88分）</b>：换手4.05%健康度满分、封成比0.62、电子主线（周五121家涨停最大板块）。短板：首封9:59:30偏晚，资金坚决度略逊。</li>
+<li><b>云鼎科技（85.6分）</b>：封成比0.66、计算机主线、9:39封板。短板同浙大网新：换手1.87%偏低。</li>
+</ul></div>
+<div class="mini"><b>次优备选：</b><ul><li>大位科技(600589) 79.0分 — 封成比0.38、计算机</li><li>鼎信通讯(603421) 67.5分 — 封成比0.30、通信</li><li>天源迪科(300047) 66.8分 — 封成比0.14、计算机</li></ul></div>
+</div></details>
+
+<details><summary><span>📊</span><span>四、连板梯队逐票风险分级（含竞价阈值）</span><span class="badge">30只 · A强封/B中性/C弱封</span><span class="arrow">›</span></summary>
+<div class="bd">
+<div class="info"><b>分级规则：</b>A-强封=封成比≥0.4且10点前首封；C-弱封=封成比&lt;0.10或13点后才首封（含ST）；其余为B-中性。<b>封成比=封单额/成交额</b>，越高说明封单相对当日成交越扎实。</div>
+<div class="scroll"><table><tr><th>名称</th><th>代码</th><th>连板</th><th>分级</th><th>封成比</th><th>首封</th><th>换手</th><th>行业</th></tr><tr><td class='nm'>证通电子</td><td>002197</td><td>3板</td><td><span class='ga'>A-强封</span></td><td>3.07</td><td>09:25:00</td><td>2.33%</td><td>计算机</td></tr><tr><td class='nm'>常山北明</td><td>000158</td><td>2板</td><td><span class='ga'>A-强封</span></td><td>1.16</td><td>09:25:00</td><td>1.51%</td><td>计算机</td></tr><tr><td class='nm'>安邦护卫</td><td>603373</td><td>2板</td><td><span class='ga'>A-强封</span></td><td>0.66</td><td>09:31:02</td><td>2.33%</td><td>社会服务</td></tr><tr><td class='nm'>中嘉博创</td><td>000889</td><td>2板</td><td><span class='ga'>A-强封</span></td><td>0.55</td><td>09:30:06</td><td>5.44%</td><td>通信</td></tr><tr><td class='nm'>鹿山新材</td><td>603051</td><td>2板</td><td><span class='ga'>A-强封</span></td><td>0.44</td><td>09:25:00</td><td>2.99%</td><td>基础化工</td></tr><tr><td class='nm'>全筑股份</td><td>603030</td><td>4板</td><td><span class='gb'>B-中性</span></td><td>0.22</td><td>09:30:33</td><td>9.83%</td><td>建筑装饰</td></tr><tr><td class='nm'>利君股份</td><td>002651</td><td>4板</td><td><span class='gb'>B-中性</span></td><td>0.11</td><td>09:30:03</td><td>13.58%</td><td>国防军工</td></tr><tr><td class='nm'>宏达高科</td><td>002144</td><td>3板</td><td><span class='gb'>B-中性</span></td><td>0.16</td><td>09:51:42</td><td>26.09%</td><td>纺织服饰</td></tr><tr><td class='nm'>三佳科技</td><td>600520</td><td>2板</td><td><span class='gb'>B-中性</span></td><td>0.24</td><td>09:34:10</td><td>7.12%</td><td>机械设备</td></tr><tr><td class='nm'>山鹰国际</td><td>600567</td><td>2板</td><td><span class='gb'>B-中性</span></td><td>0.17</td><td>09:25:00</td><td>6.82%</td><td>轻工制造</td></tr><tr><td class='nm'>拓维信息</td><td>002261</td><td>2板</td><td><span class='gb'>B-中性</span></td><td>0.12</td><td>09:33:45</td><td>8.00%</td><td>计算机</td></tr><tr><td class='nm'>楚天龙</td><td>003040</td><td>2板</td><td><span class='gb'>B-中性</span></td><td>0.12</td><td>09:43:36</td><td>8.22%</td><td>通信</td></tr><tr><td class='nm'>克来机电</td><td>603960</td><td>6板</td><td><span class='gc'>C-弱封</span></td><td>0.04</td><td>13:10:03</td><td>23.78%</td><td>汽车</td></tr><tr><td class='nm'>天圣制药</td><td>002872</td><td>4板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>09:30:15</td><td>46.04%</td><td>医药生物</td></tr><tr><td class='nm'>中央商场</td><td>600280</td><td>3板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>09:30:00</td><td>21.80%</td><td>商贸零售</td></tr><tr><td class='nm'>中电鑫龙</td><td>002298</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.08</td><td>09:30:51</td><td>8.69%</td><td>计算机</td></tr><tr><td class='nm'>骏亚科技</td><td>603386</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.08</td><td>09:25:00</td><td>11.31%</td><td>电子</td></tr><tr><td class='nm'>大胜达</td><td>603687</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.07</td><td>10:05:41</td><td>6.41%</td><td>轻工制造</td></tr><tr><td class='nm'>东易日盛</td><td>002713</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.04</td><td>13:00:24</td><td>8.21%</td><td>建筑装饰</td></tr><tr><td class='nm'>东晶电子</td><td>002199</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.03</td><td>09:30:00</td><td>15.05%</td><td>电子</td></tr><tr><td class='nm'>华软科技</td><td>002453</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.03</td><td>14:46:45</td><td>16.81%</td><td>基础化工</td></tr><tr><td class='nm'>泰嘉股份</td><td>002843</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.03</td><td>11:17:54</td><td>14.77%</td><td>机械设备</td></tr><tr><td class='nm'>大港股份</td><td>002077</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>10:43:36</td><td>20.69%</td><td>电子</td></tr><tr><td class='nm'>顺灏股份</td><td>002565</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>14:32:30</td><td>20.27%</td><td>轻工制造</td></tr><tr><td class='nm'>旋极信息</td><td>300324</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>13:01:21</td><td>32.42%</td><td>计算机</td></tr><tr><td class='nm'>快克智能</td><td>603203</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.02</td><td>13:29:51</td><td>6.38%</td><td>机械设备</td></tr><tr><td class='nm'>金 螳 螂</td><td>002081</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.01</td><td>13:03:06</td><td>18.17%</td><td>建筑装饰</td></tr><tr><td class='nm'>崇达技术</td><td>002815</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.01</td><td>13:31:24</td><td>28.08%</td><td>电子</td></tr><tr><td class='nm'>盛达资源</td><td>000603</td><td>2板</td><td><span class='gc'>C-弱封</span></td><td>0.00</td><td>14:27:36</td><td>9.53%</td><td>有色金属</td></tr><tr><td class='nm'>*ST瑞茂</td><td>600180</td><td>4板</td><td><span class='gc'>C-ST回避</span></td><td>0.85</td><td>09:25:00</td><td>1.94%</td><td>交通运输</td></tr></table></div>
+<div class="note"><b>周一竞价具体阈值：</b>
+<ul>
+<li><b>A级强封</b>（证通电子/常山北明/中嘉博创/安邦护卫/鹿山新材）：竞价高开 <b>3%-7%</b> 且换手温和(&lt;3%)为健康；高开&gt;9% 或一字需防一致性兑现；平开/低开要看能否 9:35 前快速回封，不能则降级。</li>
+<li><b>C级弱封</b>（克来机电/天圣制药/中央商场/崇达技术/旋极信息等）：高开&gt;5% 视为出货机会而非买点；低开&gt;3% 直接回避。这类票是情绪退潮时最先跳水的。</li>
+<li><b>关键观察</b>：克来机电 6板是全场最高标但封成比仅0.04（尾盘板）——它若炸板，是情绪见顶的最强信号，后排全线收缩。</li>
+</ul></div>
+</div></details>
+
+<details><summary><span>🔬</span><span>五、半导体链吸筹三只深挖（业绩+估值）</span><span class="badge">谁更像真吸筹</span><span class="arrow">›</span></summary>
+<div class="bd">
+<div class="scroll"><table><tr><th>名称</th><th>代码</th><th>收盘</th><th>涨幅</th><th>换手</th><th>成交额</th><th>PE(TTM)</th><th>PB</th><th>营收同比</th><th>归母同比</th><th>毛利率</th><th>ROE</th></tr><tr><td class='nm'>思特威-W</td><td>688213</td><td>90.21</td><td class='up'>+3.10%</td><td>8.28%</td><td>22.46亿</td><td>34.76</td><td>4.44</td><td class='up'>+19.70%</td><td class='up'>+20.05%</td><td>24.89%</td><td>15.42%</td></tr>
+<tr><td class='nm'>嘉立创</td><td>001232</td><td>175.01</td><td class='up'>+8.96%</td><td>10.80%</td><td>8.01亿</td><td>58.88</td><td>7.74</td><td class='up'>+65.57%</td><td class='up'>+98.71%</td><td>29.85%</td><td class='up'>20.46%</td></tr>
+<tr><td class='nm'>领先股份</td><td>603991</td><td>113.00</td><td class='up'>+6.90%</td><td>4.25%</td><td>4.17亿</td><td class='warn'>162.10</td><td>6.74</td><td class='warn'>+1977%</td><td class='warn'>+1241%</td><td>21.05%</td><td>9.19%</td></tr></table></div>
+<div class="mini" style="margin-top:8px">财务数据为 2026三季报；估值/行情为 2026-11-27 收盘或9月末口径。</div>
+<div class="note"><b>结论：真吸筹概率排序 思特威 &gt; 嘉立创 &gt; 领先股份（建议排除）</b>
+<ul>
+<li><b>思特威-W（688213）— 最像真吸筹</b>：PE(TTM)34.76 三只中最低、业绩稳健（营收+19.7%/归母+20.05%、ROE15.42%）、量比3.77最高。温和放量+业绩真实+未涨停，符合"不想吸引注意力悄悄吸筹"。<span class="warn">注意：PB从7.40骤降至4.44，或涉净资产变动（定增/解禁），需核实。</span></li>
+<li><b>嘉立创（001232）— 业绩最强但不符"悄悄"</b>：ROE20.46%最高、归母+98.71%、毛利29.85%，质量最好。但市值超千亿、换手10.80%偏高，更像机构博弈而非低调吸筹；PE58.88不便宜。</li>
+<li><b>领先股份（603991）— 假阳性，建议排除</b>：<span class="warn">营收+1977%、归母+1241%是极低基数导致的失真高增长</span>（PE从916倍→137→162倍剧烈波动，说明利润基数极小且不稳定），毛利率21.05%三只最低。这类"扭亏式暴增"不能当作成长性证据，更像题材炒作，不符吸筹特征。</li>
+</ul></div>
+<div class="danger"><b>反方证据（必须知道）：</b>"主力吸筹"是概率推断而非事实——放量阳线只说明有资金介入，无法区分吸筹还是短线博弈。<b>确认信号</b>：周一不破 11/27 最低价、成交量不异常放大、板块续强。<b>失效信号</b>：放量跌破 11/27 低点。</div>
+</div></details>
+
+<div class="foot">仅供研究参考，不构成个人投资建议 · 数据截止 2026-11-27 收盘 · 生成于 2026-11-29</div>
+</div></body></html>
