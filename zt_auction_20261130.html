@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封板质量竞价筛选 · 2026-11-30</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--sub:#6b7280;--line:#e5e7eb;--red:#d63333;--green:#0a8f4e;--warn:#b45309;--blue:#1d4ed8;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:720px;margin:0 auto;font-size:15px;line-height:1.55;}
+  h1{font-size:19px;margin-bottom:4px;}
+  .meta{color:var(--sub);font-size:12.5px;margin-bottom:14px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;}
+  .verdict{border-left:4px solid var(--green);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#f0f2f5;text-align:left;padding:7px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap;}
+  td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .up{color:var(--red);font-weight:600;}
+  .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .tag-no{background:#fee2e2;color:var(--red);}
+  .tag-watch{background:#fef3c7;color:var(--warn);}
+  .tag-ok{background:#dcfce7;color:var(--green);}
+  .note{color:var(--sub);font-size:12.5px;margin-top:8px;}
+  .final{font-weight:700;font-size:15px;}
+  code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12.5px;}
+</style>
+</head>
+<body>
+<h1>🎯 封板质量竞价筛选 · 2026-11-30（周一）</h1>
+<div class="meta">09:34 运行 · 上一交易日涨停池 2026-11-27（417 只，涨停潮）· 筛选：封流比≥2% + 炸板 0 + 首封≤10:00 + 连板≤3，按封流比降序</div>
+
+<div class="card">
+  <table>
+    <tr><th>代码</th><th>名称</th><th class="num">封流比%</th><th class="num">首封</th><th class="num">连板</th><th class="num">封单(亿)</th><th class="num">竞价涨幅</th><th>结论</th></tr>
+    <tr>
+      <td>002197</td><td>证通电子</td>
+      <td class="num">7.18</td><td class="num">09:25</td><td class="num">3</td><td class="num">2.97</td>
+      <td class="num up">+10.05%</td>
+      <td><span class="tag tag-no">不打</span> 一字排板，成交概率低</td>
+    </tr>
+    <tr>
+      <td>301259</td><td>艾布鲁</td>
+      <td class="num">3.26</td><td class="num">09:32</td><td class="num">1</td><td class="num">0.69</td>
+      <td class="num up">+19.86%</td>
+      <td><span class="tag tag-no">不打</span> 20cm 板上竞价，已炸回落 +9.04%</td>
+    </tr>
+    <tr>
+      <td>000889</td><td>中嘉博创</td>
+      <td class="num">2.96</td><td class="num">09:30</td><td class="num">2</td><td class="num">1.11</td>
+      <td class="num up">+10.00%</td>
+      <td><span class="tag tag-no">不打</span> 一字排板，成交概率低</td>
+    </tr>
+    <tr>
+      <td>002855</td><td>捷荣技术</td>
+      <td class="num">2.44</td><td class="num">09:59</td><td class="num">1</td><td class="num">0.60</td>
+      <td class="num up">+4.21%</td>
+      <td><span class="tag tag-watch">观察</span> 回踩分批，不追（现价 +4.91%）</td>
+    </tr>
+  </table>
+  <div class="note">竞价涨幅 = 今开 ÷ 昨收 − 1，取自东财全表快照（今开为竞价撮合价，全天不变，数据有效）。现价/成交额/换手为 09:34 盘中累计值，换手非纯竞价口径。封流比 ≥5% 仅证通电子 1 只，但一字无法买入。</div>
+</div>
+
+<div class="card verdict">
+  <p><strong>总候选 4 只，可打 0 只。</strong></p>
+  <p style="margin-top:6px;">涨停潮次日（池 417 只、封流比≥2% 仅 13 只、全条件 4 只）前 3 只全部竞价涨停排板，溢价在竞价被一次性打满，属于接力性价比最差形态；唯一落在可操作区间的是捷荣技术 +4.21%，但封流比 2.44% 低于 5% 门槛、昨日尾盘 09:59 才封上（封板强度偏弱），只观察不追。今日按规则空仓。</p>
+  <p class="note">历史参照：2026-11-24 涨停潮日同为 4 只候选全排板/观察、可打 0 只，该形态次日空仓判断此前两次均成立。</p>
+</div>
+
+<div class="card">
+  <p style="font-size:13px;color:var(--sub);">数据源：akshare stock_zt_pool_em(20261127)、stock_zh_a_spot_em（09:34 快照）。池子 CSV：<code>zt_pool_20261127_for1130.csv</code>；原始结果：<code>zt_auction_result_20261130.json</code>。</p>
+</div>
+</body>
+</html>
