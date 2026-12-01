@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封板质量竞价筛选 · 2026-12-01</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--sub:#6b7280;--line:#e5e7eb;--red:#d63333;--green:#0a8f4e;--warn:#b45309;--blue:#1d4ed8;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:720px;margin:0 auto;font-size:15px;line-height:1.55;}
+  h1{font-size:19px;margin-bottom:4px;}
+  .meta{color:var(--sub);font-size:12.5px;margin-bottom:14px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;}
+  .verdict{border-left:4px solid var(--green);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#f0f2f5;text-align:left;padding:7px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap;}
+  td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .up{color:var(--red);font-weight:600;}
+  .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .tag-no{background:#fee2e2;color:var(--red);}
+  .tag-watch{background:#fef3c7;color:var(--warn);}
+  .tag-ok{background:#dcfce7;color:var(--green);}
+  .note{color:var(--sub);font-size:12.5px;margin-top:8px;}
+  .final{font-weight:700;font-size:15px;}
+  code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12.5px;}
+</style>
+</head>
+<body>
+<h1>🎯 封板质量竞价筛选 · 2026-12-01（周二）</h1>
+<div class="meta">09:27 运行（竞价已撮合）· 上一交易日涨停池 2026-11-30（226 只）· 筛选：封流比≥2% + 炸板 0 + 首封≤10:00 + 连板≤3，按封流比降序 · 封流比≥2% 共 19 只，全条件候选 5 只</div>
+
+<div class="card">
+  <table>
+    <tr><th>代码</th><th>名称</th><th class="num">封流比%</th><th class="num">首封</th><th class="num">连板</th><th class="num">封单(亿)</th><th class="num">竞价涨幅</th><th>结论</th></tr>
+    <tr>
+      <td>002344</td><td>海宁皮城</td>
+      <td class="num">8.93</td><td class="num">09:25</td><td class="num">2</td><td class="num">4.66</td>
+      <td class="num up">+1.72%</td>
+      <td><span class="tag tag-ok">可打</span> 封流比全场最高（4.66亿/流通52亿），竞价额 2806 万，低开幅度小承接好</td>
+    </tr>
+    <tr>
+      <td>000158</td><td>常山北明</td>
+      <td class="num">6.66</td><td class="num">09:25</td><td class="num">3</td><td class="num">17.81</td>
+      <td class="num up">+10.00%</td>
+      <td><span class="tag tag-no">不打</span> 一字（今开 18.48 = 涨停价），排板成交概率低；封单 17.81 亿虽巨量但板上换手未知</td>
+    </tr>
+    <tr>
+      <td>688827</td><td>钶锐锶</td>
+      <td class="num">5.88</td><td class="num">09:54</td><td class="num">2</td><td class="num">0.79</td>
+      <td class="num up">+3.64%</td>
+      <td><span class="tag tag-ok">可打</span> 科创板 20cm，需科创板权限；流通仅 13.4 亿、封单 0.79 亿偏薄，竞价额 2429 万，仓位宜减半</td>
+    </tr>
+    <tr>
+      <td>000889</td><td>中嘉博创</td>
+      <td class="num">4.21</td><td class="num">09:25</td><td class="num">3</td><td class="num">1.73</td>
+      <td class="num up">+5.50%</td>
+      <td><span class="tag tag-watch">观察</span> 落 4%~7% 区间，回踩分批不追；竞价额 1.31 亿换手充分</td>
+    </tr>
+    <tr>
+      <td>300047</td><td>天源迪科</td>
+      <td class="num">4.04</td><td class="num">09:25</td><td class="num">2</td><td class="num">2.45</td>
+      <td class="num up">+18.01%</td>
+      <td><span class="tag tag-no">不打</span> 20cm 准一字（今开 12.32 vs 板价 12.53），溢价已在竞价一次性打满</td>
+    </tr>
+  </table>
+  <div class="note">竞价涨幅 = 今开 ÷ 昨收 − 1（新浪 09:25 撮合快照，东财实时接口今晨中断已回退，均为真实数据）。一字判定：今开 = 今日涨停价（主板 ×1.1 / 创业板科创板 ×1.2）。</div>
+</div>
+
+<div class="card verdict">
+  <div class="final">总候选 5 只，可打 2 只：002344 海宁皮城（主力，封流比 8.93%）、688827 钶锐锶（轻仓，20cm + 小盘封单薄）</div>
+  <div class="note" style="margin-top:6px;">
+    · 海宁皮城昨日 09:25 竞价即封（秒板），今日 +1.72% 平稳高开，隔夜溢价尚未打满，是今日唯一「封流比 ≥5% 且竞价 0~4%」的主板标的。<br>
+    · 历史参照：高封流比 ≠ 安全（11-20 毅昌科技 19.13% 一字开盘盘中砸到 −7.63%），开盘后若竞价承接盘快速翻绿则按纪律离场。<br>
+    · 名称已逐只经新浪接口核对，与涨停池无错位。
+  </div>
+</div>
+
+<div class="meta">数据口径：涨停池 ak.stock_zt_pool_em(20261130)；封流比 = 封板资金 ÷ 流通市值 × 100；竞价快照新浪 hq.sinajs.cn 09:25:00。只做筛选与事实陈述。</div>
+</body>
+</html>
