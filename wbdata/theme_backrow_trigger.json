@@ -1,21 +1,37 @@
 {
-  "seq": 24,
-  "asOf": "2026-12-01 13:16:00",
+  "seq": 25,
+  "asOf": "2026-12-01 14:10:00",
   "date": "2026-12-01",
   "boards": [
+    {
+      "bk": "BK1794",
+      "name": "智算中心（AIDC）",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
     {
       "bk": "BK0854",
       "name": "华为概念",
       "type": "concept",
-      "count": 8,
+      "count": 9,
       "addedCount": 1,
       "firstIgnite": false
     },
     {
-      "bk": "BK0852",
-      "name": "冷链物流",
+      "bk": "BK0922",
+      "name": "数据中心",
       "type": "concept",
-      "count": 2,
+      "count": 4,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0845",
+      "name": "百度概念",
+      "type": "concept",
+      "count": 4,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -23,7 +39,71 @@
       "bk": "BK1689",
       "name": "基金减仓",
       "type": "concept",
-      "count": 10,
+      "count": 18,
+      "addedCount": 8,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0568",
+      "name": "深成500",
+      "type": "concept",
+      "count": 6,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0891",
+      "name": "芯片概念",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1090",
+      "name": "机器人概念",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0923",
+      "name": "抖音概念(字节概念)",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1138",
+      "name": "液冷服务器",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0710",
+      "name": "量子科技",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0704",
+      "name": "无人机",
+      "type": "concept",
+      "count": 7,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0667",
+      "name": "安防概念",
+      "type": "concept",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -31,7 +111,15 @@
       "bk": "BK0590",
       "name": "西部大开发",
       "type": "concept",
-      "count": 9,
+      "count": 11,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:服装家纺",
+      "name": "服装家纺",
+      "type": "industry",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -39,45 +127,61 @@
       "bk": "BK1690",
       "name": "基金增仓",
       "type": "concept",
-      "count": 3,
-      "addedCount": 1,
+      "count": 5,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
       "bk": "BK1728",
       "name": "定增预案",
       "type": "concept",
-      "count": 3,
+      "count": 4,
       "addedCount": 1,
       "firstIgnite": true
-    },
-    {
-      "bk": "BK1705",
-      "name": "风险提示",
-      "type": "concept",
-      "count": 6,
-      "addedCount": 1,
-      "firstIgnite": false
     },
     {
       "bk": "BK0917",
       "name": "半导体概念",
       "type": "concept",
-      "count": 4,
+      "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0968",
-      "name": "固态电池",
+      "bk": "BK0523",
+      "name": "新材料",
       "type": "concept",
-      "count": 4,
+      "count": 7,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:半导体",
+      "name": "半导体",
+      "type": "industry",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0896",
-      "name": "白酒",
+      "bk": "BK0695",
+      "name": "小金属概念",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 4,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0519",
+      "name": "稀缺资源",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0705",
+      "name": "上证380",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
@@ -87,7 +191,7 @@
       "bk": "BK0574",
       "name": "锂电池概念",
       "type": "concept",
-      "count": 6,
+      "count": 7,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -95,15 +199,111 @@
       "bk": "BK1648",
       "name": "电池技术",
       "type": "concept",
-      "count": 6,
+      "count": 7,
       "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0963",
+      "name": "商业航天",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0802",
+      "name": "智能驾驶",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:汽车零部",
+      "name": "汽车零部",
+      "type": "industry",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1101",
+      "name": "先进封装",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1709",
+      "name": "海外业务",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1136",
+      "name": "光通信模块",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
       "bk": "BK1650",
       "name": "通信技术",
       "type": "concept",
+      "count": 5,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1128",
+      "name": "CPO概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:通信设备",
+      "name": "通信设备",
+      "type": "industry",
       "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0964",
+      "name": "6G概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0714",
+      "name": "5G概念",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0712",
+      "name": "一带一路",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:元件",
+      "name": "元件",
+      "type": "industry",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -111,15 +311,7 @@
       "bk": "BK0877",
       "name": "PCB",
       "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0714",
-      "name": "5G概念",
-      "type": "concept",
-      "count": 2,
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -127,96 +319,72 @@
       "bk": "BK1783",
       "name": "汽车电子",
       "type": "concept",
-      "count": 2,
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0888",
-      "name": "农业种植",
+      "bk": "BK0921",
+      "name": "卫星互联网",
       "type": "concept",
       "count": 2,
-      "addedCount": 1,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK1653",
-      "name": "味蕾经济",
+      "bk": "BK0666",
+      "name": "苹果概念",
       "type": "concept",
       "count": 2,
-      "addedCount": 1,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK0730",
-      "name": "农药兽药",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0494",
-      "name": "节能环保",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0588",
-      "name": "光伏概念",
-      "type": "concept",
-      "count": 7,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0895",
-      "name": "维生素",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0498",
-      "name": "AB股",
-      "type": "concept",
-      "count": 1,
-      "addedCount": 0,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0712",
-      "name": "一带一路",
-      "type": "concept",
-      "count": 1,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "HY:农化制品",
-      "name": "农化制品",
+      "bk": "HY:通用设备",
+      "name": "通用设备",
       "type": "industry",
+      "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0823",
+      "name": "养老金",
+      "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:房地产开",
-      "name": "房地产开",
-      "type": "industry",
-      "count": 1,
-      "addedCount": 0,
+      "bk": "BK0500",
+      "name": "HS300_",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0822",
-      "name": "租售同权",
+      "bk": "BK1193",
+      "name": "海南自贸",
       "type": "concept",
-      "count": 1,
-      "addedCount": 0,
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:小金属",
+      "name": "小金属",
+      "type": "industry",
+      "count": 4,
+      "addedCount": 4,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0578",
+      "name": "稀土永磁",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 5,
       "firstIgnite": true
     }
   ]
