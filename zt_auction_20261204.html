@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封板质量竞价筛选 20261204</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f5f6f8;color:#1a1d21;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+.meta{font-size:13px;color:#5b6470;margin-bottom:14px}
+.tblwrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
+th{background:#fafbfc;color:#4a5360;font-weight:600;position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#334}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pct{font-weight:600}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.tag.ok{background:#fdeaea;color:#c62828}
+.tag.watch{background:#fff3e0;color:#e65100}
+.tag.no{background:#eceff1;color:#546e7a}
+.tag.na{background:#eceff1;color:#78909c}
+.sum{margin-top:14px;font-size:15px;font-weight:700;background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.note{margin-top:14px;font-size:12px;color:#5b6470;background:#fff;border-radius:10px;padding:12px 14px}
+.note ul{margin:8px 0 0;padding-left:18px}
+.note li{margin:4px 0;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>封板质量 → 隔夜溢价确定性</h1>
+<div class="meta">基准日：上一交易日 <b>20261203</b> ｜ 运行：2026-12-04 09:35（竞价已撮合，今开=竞价成交价）</div>
+<div class="tblwrap">
+<table>
+<thead><tr>
+<th>代码</th><th>名称</th><th>封流比%</th><th>首次封板</th><th>连板</th><th>昨日封单(亿)</th><th>今日竞价涨幅</th><th>结论</th>
+</tr></thead>
+<tbody>
+<tr><td class='code'>002226</td><td>江南化工</td><td class='num'>4.97</td><td class='num'>09:25:00</td><td class='num'>1</td><td class='num'>8.93</td><td class='num pct'>+10.03%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr><tr><td class='code'>002246</td><td>北化股份</td><td class='num'>4.33</td><td class='num'>09:25:00</td><td class='num'>1</td><td class='num'>5.88</td><td class='num pct'>+9.98%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr><tr><td class='code'>301518</td><td>长华化学</td><td class='num'>3.84</td><td class='num'>09:56:27</td><td class='num'>1</td><td class='num'>0.51</td><td class='num pct'>-1.96%</td><td><span class='tag no'>不打</span></td></tr><tr><td class='code'>002037</td><td>保利联合</td><td class='num'>3.35</td><td class='num'>09:25:00</td><td class='num'>1</td><td class='num'>1.34</td><td class='num pct'>+6.80%</td><td><span class='tag watch'>观察（回踩分批，不追）</span></td></tr><tr><td class='code'>002642</td><td>荣联科技</td><td class='num'>2.95</td><td class='num'>09:32:21</td><td class='num'>2</td><td class='num'>2.46</td><td class='num pct'>+1.59%</td><td><span class='tag watch'>观察（封流比&lt;5%）</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="sum">总候选 7 只，可打 0 只</div>
+<div class="note">
+竞价涨幅=今开÷昨收×100（今开为竞价撮合价，全天不变）；一字按板块上限（主板10%、创业板/科创板20%、北交所30%）精确判定。数据源逐只：
+<ul><li>002226 江南化工：新浪竞价快照(09:38:12)｜成交额 0.72亿｜最新价 7.46｜换手估≈0.40%（累计额÷流通市值）</li><li>002246 北化股份：新浪竞价快照(09:38:12)｜成交额 12.38亿｜最新价 27.21｜换手估≈9.12%（累计额÷流通市值）</li><li>301518 长华化学：新浪竞价快照(09:38:12)｜成交额 0.62亿｜最新价 20.93｜换手估≈4.72%（累计额÷流通市值）</li><li>002037 保利联合：新浪竞价快照(09:38:12)｜成交额 3.55亿｜最新价 8.34｜换手估≈8.90%（累计额÷流通市值）</li><li>002642 荣联科技：新浪竞价快照(09:38:12)｜成交额 11.53亿｜最新价 13.32｜换手估≈13.83%（累计额÷流通市值）</li></ul>
+</div>
+</div>
+</body>
+</html>
