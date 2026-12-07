@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封板质量竞价筛选 20261207</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f5f6f8;color:#1a1d21;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+.meta{font-size:13px;color:#5b6470;margin-bottom:14px}
+.tblwrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
+th{background:#fafbfc;color:#4a5360;font-weight:600;position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#334}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:#c62828;font-weight:600}
+.down{color:#2e7d32;font-weight:600}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.tag.ok{background:#fdeaea;color:#c62828}
+.tag.watch{background:#fff3e0;color:#e65100}
+.tag.no{background:#eceff1;color:#546e7a}
+.tag.na{background:#eceff1;color:#78909c}
+.sum{margin-top:14px;font-size:15px;font-weight:700;background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.note{margin-top:14px;font-size:12px;color:#5b6470;background:#fff;border-radius:10px;padding:12px 14px}
+.note ul{margin:8px 0 0;padding-left:18px}
+.note li{margin:4px 0;word-break:break-all}
+.warn{color:#b26a00}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>封板质量 → 隔夜溢价确定性</h1>
+<div class="meta">基准日：上一交易日 <b>20261204</b>（周五）｜ 运行：2026-12-07 09:54（竞价已撮合，今开=竞价成交价，全天不变）</div>
+<div class="tblwrap">
+<table>
+<thead><tr>
+<th>代码</th><th>名称</th><th>封流比%</th><th>首次封板</th><th>连板</th><th>昨日封单(亿)</th><th>今日竞价涨幅</th><th>结论</th>
+</tr></thead>
+<tbody>
+<tr><td class='code'>603232</td><td>格尔软件</td><td class='num'>9.13</td><td class='num'>09:25:01</td><td class='num'>3</td><td class='num'>4.09</td><td class='num up'>+10.02%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr>
+<tr><td class='code'>001255</td><td>博菲电气</td><td class='num'>6.25</td><td class='num'>09:31:21</td><td class='num'>2</td><td class='num'>1.23</td><td class='num up'>+5.17%</td><td><span class='tag watch'>观察（回踩分批，不追）</span></td></tr>
+<tr><td class='code'>000521</td><td>长虹美菱</td><td class='num'>3.04</td><td class='num'>09:31:48</td><td class='num'>1</td><td class='num'>1.33</td><td class='num up'>+9.96%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr>
+<tr><td class='code'>603838</td><td>四通股份</td><td class='num'>2.82</td><td class='num'>09:25:00</td><td class='num'>1</td><td class='num'>1.16</td><td class='num up'>+10.03%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr>
+<tr><td class='code'>002298</td><td>中电鑫龙</td><td class='num'>2.32</td><td class='num'>09:39:45</td><td class='num'>1</td><td class='num'>1.34</td><td class='num up'>+10.01%</td><td><span class='tag no'>不打；排板，成交概率低</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="sum">总候选 6 只，可打 0 只</div>
+<div class="note">
+竞价涨幅 = 今开 ÷ 昨收 ×100（今开为竞价撮合价，全天不变）；一字按板块上限（主板10%、创业板/科创板20%、北交所30%）精确判定。封流比 = 封板资金 ÷ 流通市值 ×100。
+<ul>
+<li>603232 格尔软件：竞价一字 +10.02%，3连板，封流比9.13%最高但竞价溢价已被打满，无法成交。</li>
+<li>001255 博菲电气：竞价 +5.17% 落观察区（回踩分批、不追）；今开26.83，现价已冲至28.06，累计成交2.82亿、换手估≈14.33%。</li>
+<li>000521 长虹美菱：竞价一字 +9.96%，累计成交5.93亿、换手估≈13.49%。</li>
+<li>603838 四通股份：竞价一字 +10.03%，成交额仅0.04亿、换手估≈0.10%，封单极难成交。</li>
+<li class='warn'>002298 中电鑫龙：今开9.56为一字涨停价（+10.01%），但现价已回落至9.00、累计成交11.45亿、换手估≈19.77%——板上换手剧烈、实已开板，竞价一字不等于封住，接力风险最高，规则上一字仍判不打。</li>
+</ul>
+<div style="margin-top:8px">数据源：东财涨停池（上一交易日封板质量）+ 新浪 hq.sinajs.cn 逐只竞价快照（名称已逐只核对，无错位）。换手率=累计成交额÷流通市值估算（已过竞价窗口，成交额为累计值，非竞价瞬时值）。接口均正常返回，无推测填充。</div>
+</div>
+</div>
+</body>
+</html>
