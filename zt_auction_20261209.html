@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封板质量竞价筛选 20261209</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f5f6f8;color:#1a1d21;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+.meta{font-size:13px;color:#5b6470;margin-bottom:14px}
+.banner{font-size:13px;background:#fff8e1;color:#8a6d1f;border-left:4px solid #f0ad4e;border-radius:6px;padding:10px 12px;margin-bottom:14px}
+.tblwrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
+th{background:#fafbfc;color:#4a5360;font-weight:600;position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#334}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pct{font-weight:600}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.tag.ok{background:#fdeaea;color:#c62828}
+.tag.watch{background:#fff3e0;color:#e65100}
+.tag.no{background:#eceff1;color:#546e7a}
+.tag.na{background:#eceff1;color:#78909c}
+.sum{margin-top:14px;font-size:15px;font-weight:700;background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.note{margin-top:14px;font-size:12px;color:#5b6470;background:#fff;border-radius:10px;padding:12px 14px}
+.note ul{margin:8px 0 0;padding-left:18px}
+.note li{margin:4px 0;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>封板质量 → 隔夜溢价确定性</h1>
+<div class="meta">基准日：上一交易日 <b>20261208</b> ｜ 运行：2026-12-09 09:15（集合竞价进行中，尚未撮合出价）</div>
+<div class="banner">⚠️ 本次触发时点早于集合竞价撮合（快照 09:15:45，今开/成交额均为 0）。按数据真实性规则，今日竞价涨幅一律标注「数据未更新」，不作任何推测填充，结论不可据以判断可打与否。</div>
+<div class="tblwrap">
+<table>
+<thead><tr>
+<th>代码</th><th>名称</th><th>封流比%</th><th>首次封板</th><th>连板</th><th>昨日封单(亿)</th><th>今日竞价涨幅</th><th>结论</th>
+</tr></thead>
+<tbody>
+<tr><td class='code'>000668</td><td>荣丰控股</td><td class='num'>3.73</td><td class='num'>09:54:54</td><td class='num'>1</td><td class='num'>0.73</td><td class='num pct'>数据未更新</td><td><span class='tag na'>数据未更新（竞价未撮合）</span></td></tr><tr><td class='code'>000721</td><td>西安饮食</td><td class='num'>3.44</td><td class='num'>09:25:00</td><td class='num'>2</td><td class='num'>1.21</td><td class='num pct'>数据未更新</td><td><span class='tag na'>数据未更新（竞价未撮合）</span></td></tr><tr><td class='code'>300991</td><td>创益通</td><td class='num'>3.17</td><td class='num'>09:44:09</td><td class='num'>1</td><td class='num'>0.84</td><td class='num pct'>数据未更新</td><td><span class='tag na'>数据未更新（竞价未撮合）</span></td></tr><tr><td class='code'>002843</td><td>泰嘉股份</td><td class='num'>3.01</td><td class='num'>09:33:15</td><td class='num'>1</td><td class='num'>1.28</td><td class='num pct'>数据未更新</td><td><span class='tag na'>数据未更新（竞价未撮合）</span></td></tr><tr><td class='code'>000521</td><td>长虹美菱</td><td class='num'>2.76</td><td class='num'>09:31:33</td><td class='num'>3</td><td class='num'>1.47</td><td class='num pct'>数据未更新</td><td><span class='tag na'>数据未更新（竞价未撮合）</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="sum">总候选 9 只，可打 0 只</div>
+<div class="note">
+口径：封流比 = 封板资金 ÷ 流通市值 ×100（上一交易日涨停池）；筛选条件 封流比≥2% 且 炸板0 且 首封≤10:00 且 连板≤3，按封流比降序取前 5。竞价涨幅=今开÷昨收×100（今开为竞价撮合价）；一字按板块上限精确判定。
+<ul><li>基准池：20261208 涨停 108 只，封流比≥2% 者若干，全条件候选 9 只，表中列示封流比前 5。</li><li>数据源：东财 stock_zt_pool_em（涨停池，成功）+ 新浪 hq.sinajs.cn 逐只快照（09:15:45，通但竞价未撮合，今开=0、成交额=0）+ 东财 stock_bid_ask_em（RemoteDisconnected，失败）。</li><li>5 只名称逐只核对无错位；由于竞价未出价，本表不构成下单依据，需在 09:25 撮合后重新取值。</li></ul>
+</div>
+</div>
+</body>
+</html>
