@@ -1,28 +1,116 @@
 {
-  "seq": 32,
-  "asOf": "2026-12-04 14:53:00",
-  "date": "2026-12-04",
+  "seq": 33,
+  "asOf": "2026-12-10 10:27:00",
+  "date": "2026-12-10",
   "boards": [
     {
-      "bk": "HY:计算机设",
-      "name": "计算机设",
-      "type": "industry",
+      "bk": "BK0891",
+      "name": "芯片概念",
+      "type": "concept",
       "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:软件开发",
-      "name": "软件开发",
+      "bk": "BK0900",
+      "name": "新能源车",
+      "type": "concept",
+      "count": 6,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0854",
+      "name": "华为概念",
+      "type": "concept",
+      "count": 7,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1090",
+      "name": "机器人概念",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1689",
+      "name": "基金减仓",
+      "type": "concept",
+      "count": 7,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1166",
+      "name": "低空经济",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1047",
+      "name": "数据安全",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0655",
+      "name": "网络安全",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:汽车零部",
+      "name": "汽车零部",
       "type": "industry",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1224",
-      "name": "纺织制造",
-      "type": "industry",
+      "bk": "BK0590",
+      "name": "西部大开发",
+      "type": "concept",
+      "count": 11,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1184",
+      "name": "人形机器人",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0577",
+      "name": "核能核电",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0623",
+      "name": "海洋经济",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0710",
+      "name": "量子科技",
+      "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
