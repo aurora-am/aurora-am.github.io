@@ -1,30 +1,30 @@
 {
-  "seq": 38,
-  "asOf": "2026-12-11 13:56:00",
+  "seq": 39,
+  "asOf": "2026-12-11 14:23:00",
   "date": "2026-12-11",
   "boards": [
     {
-      "bk": "BK1025",
-      "name": "预制菜概念",
+      "bk": "BK1653",
+      "name": "味蕾经济",
       "type": "concept",
-      "count": 4,
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1001",
-      "name": "内贸流通",
+      "bk": "BK1026",
+      "name": "调味品概念",
       "type": "concept",
-      "count": 5,
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0590",
-      "name": "西部大开发",
-      "type": "concept",
-      "count": 9,
-      "addedCount": 2,
+      "bk": "HY:调味发酵",
+      "name": "调味发酵",
+      "type": "industry",
+      "count": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
@@ -100,51 +100,11 @@
       "firstIgnite": true
     },
     {
-      "bk": "BK0900",
-      "name": "新能源车",
-      "type": "concept",
-      "count": 6,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1100",
-      "name": "减速器",
-      "type": "concept",
-      "count": 1,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1690",
-      "name": "基金增仓",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 0,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1157",
-      "name": "飞行汽车(eVTOL)",
-      "type": "concept",
-      "count": 1,
-      "addedCount": 0,
-      "firstIgnite": true
-    },
-    {
       "bk": "BK1166",
       "name": "低空经济",
       "type": "concept",
       "count": 1,
       "addedCount": 0,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1695",
-      "name": "私募重仓",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
       "firstIgnite": true
     },
     {
@@ -156,27 +116,11 @@
       "firstIgnite": true
     },
     {
-      "bk": "BK1653",
-      "name": "味蕾经济",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
       "bk": "BK0595",
       "name": "风能",
       "type": "concept",
       "count": 1,
       "addedCount": 0,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1026",
-      "name": "调味品概念",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
       "firstIgnite": true
     }
   ]
