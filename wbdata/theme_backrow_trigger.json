@@ -1,141 +1,85 @@
 {
-  "seq": 36,
-  "asOf": "2026-12-10 13:39:00",
-  "date": "2026-12-10",
+  "seq": 37,
+  "asOf": "2026-12-11 13:43:00",
+  "date": "2026-12-11",
   "boards": [
     {
-      "bk": "BK0917",
-      "name": "半导体概念",
-      "type": "concept",
-      "count": 7,
-      "addedCount": 1,
-      "firstIgnite": false
-    },
-    {
-      "bk": "BK1690",
-      "name": "基金增仓",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1061",
-      "name": "数字经济",
-      "type": "concept",
-      "count": 6,
-      "addedCount": 1,
-      "firstIgnite": false
-    },
-    {
-      "bk": "BK0506",
-      "name": "创投",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0554",
-      "name": "物联网",
-      "type": "concept",
-      "count": 10,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1696",
-      "name": "私募新进",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1080",
-      "name": "新型城镇化",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0800",
-      "name": "人工智能",
+      "bk": "BK0590",
+      "name": "西部大开发",
       "type": "concept",
       "count": 8,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0590",
-      "name": "西部大开发",
+      "bk": "BK1690",
+      "name": "基金增仓",
       "type": "concept",
-      "count": 12,
+      "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0485",
-      "name": "旅游酒店",
+      "bk": "BK1090",
+      "name": "机器人概念",
       "type": "concept",
-      "count": 6,
-      "addedCount": 1,
+      "count": 8,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK1009",
-      "name": "元宇宙概念",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1135",
-      "name": "数据要素",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0710",
-      "name": "量子科技",
+      "bk": "BK1184",
+      "name": "人形机器人",
       "type": "concept",
       "count": 4,
       "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "HY:旅游及景",
-      "name": "旅游及景",
+      "bk": "HY:汽车零部",
+      "name": "汽车零部",
       "type": "industry",
-      "count": 5,
-      "addedCount": 1,
+      "count": 3,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK0692",
-      "name": "旅游概念",
-      "type": "concept",
-      "count": 5,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0617",
-      "name": "石墨烯",
+      "bk": "BK1157",
+      "name": "飞行汽车(eVTOL)",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0490",
-      "name": "军工",
+      "bk": "BK0900",
+      "name": "新能源车",
       "type": "concept",
-      "count": 3,
+      "count": 7,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1166",
+      "name": "低空经济",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1695",
+      "name": "私募重仓",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0506",
+      "name": "创投",
+      "type": "concept",
+      "count": 6,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -143,104 +87,32 @@
       "bk": "BK1653",
       "name": "味蕾经济",
       "type": "concept",
-      "count": 3,
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:房地产开",
-      "name": "房地产开",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0712",
-      "name": "一带一路",
-      "type": "concept",
-      "count": 10,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0448",
-      "name": "通信设备",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1047",
-      "name": "数据安全",
-      "type": "concept",
-      "count": 5,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0556",
-      "name": "移动支付",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1716",
-      "name": "反转股",
+      "bk": "BK0595",
+      "name": "风能",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0883",
-      "name": "数字货币",
+      "bk": "BK1026",
+      "name": "调味品概念",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0830",
-      "name": "区块链",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1655",
-      "name": "零售概念",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0623",
-      "name": "海洋经济",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1075",
-      "name": "电子身份证",
+      "bk": "BK1100",
+      "name": "减速器",
       "type": "concept",
       "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0825",
-      "name": "新零售",
-      "type": "concept",
-      "count": 6,
-      "addedCount": 1,
+      "addedCount": 2,
       "firstIgnite": true
     }
   ]
