@@ -1,51 +1,99 @@
 {
-  "seq": 37,
-  "asOf": "2026-12-11 13:43:00",
+  "seq": 38,
+  "asOf": "2026-12-11 13:56:00",
   "date": "2026-12-11",
   "boards": [
     {
-      "bk": "BK0590",
-      "name": "西部大开发",
+      "bk": "BK1025",
+      "name": "预制菜概念",
       "type": "concept",
-      "count": 8,
+      "count": 4,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1690",
-      "name": "基金增仓",
+      "bk": "BK1001",
+      "name": "内贸流通",
       "type": "concept",
       "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1090",
-      "name": "机器人概念",
+      "bk": "BK0590",
+      "name": "西部大开发",
       "type": "concept",
-      "count": 8,
+      "count": 9,
       "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK1184",
-      "name": "人形机器人",
+      "bk": "BK1736",
+      "name": "股东户数增加",
       "type": "concept",
       "count": 4,
-      "addedCount": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:汽车零部",
-      "name": "汽车零部",
+      "bk": "BK0825",
+      "name": "新零售",
+      "type": "concept",
+      "count": 7,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0906",
+      "name": "流感",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0834",
+      "name": "乡村振兴",
+      "type": "concept",
+      "count": 7,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0623",
+      "name": "海洋经济",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0577",
+      "name": "核能核电",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0482",
+      "name": "一般零售",
       "type": "industry",
       "count": 3,
-      "addedCount": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1157",
-      "name": "飞行汽车(eVTOL)",
+      "bk": "BK0967",
+      "name": "水产概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1183",
+      "name": "谷子经济",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
@@ -55,16 +103,40 @@
       "bk": "BK0900",
       "name": "新能源车",
       "type": "concept",
-      "count": 7,
-      "addedCount": 2,
+      "count": 6,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1100",
+      "name": "减速器",
+      "type": "concept",
+      "count": 1,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1690",
+      "name": "基金增仓",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 0,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1157",
+      "name": "飞行汽车(eVTOL)",
+      "type": "concept",
+      "count": 1,
+      "addedCount": 0,
       "firstIgnite": true
     },
     {
       "bk": "BK1166",
       "name": "低空经济",
       "type": "concept",
-      "count": 2,
-      "addedCount": 1,
+      "count": 1,
+      "addedCount": 0,
       "firstIgnite": true
     },
     {
@@ -79,8 +151,8 @@
       "bk": "BK0506",
       "name": "创投",
       "type": "concept",
-      "count": 6,
-      "addedCount": 1,
+      "count": 5,
+      "addedCount": 0,
       "firstIgnite": true
     },
     {
@@ -95,8 +167,8 @@
       "bk": "BK0595",
       "name": "风能",
       "type": "concept",
-      "count": 2,
-      "addedCount": 1,
+      "count": 1,
+      "addedCount": 0,
       "firstIgnite": true
     },
     {
@@ -105,14 +177,6 @@
       "type": "concept",
       "count": 2,
       "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1100",
-      "name": "减速器",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 2,
       "firstIgnite": true
     }
   ]
