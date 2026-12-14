@@ -1,126 +1,134 @@
 {
-  "seq": 39,
-  "asOf": "2026-12-11 14:23:00",
-  "date": "2026-12-11",
+  "seq": 41,
+  "asOf": "2026-12-14 11:19:00",
+  "date": "2026-12-14",
   "boards": [
     {
-      "bk": "BK1653",
-      "name": "味蕾经济",
+      "bk": "BK1698",
+      "name": "股权集中",
       "type": "concept",
-      "count": 3,
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1026",
-      "name": "调味品概念",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "HY:调味发酵",
-      "name": "调味发酵",
+      "bk": "HY:环境治理",
+      "name": "环境治理",
       "type": "industry",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1736",
-      "name": "股东户数增加",
+      "bk": "BK0873",
+      "name": "垃圾分类",
       "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1024",
+      "name": "绿色电力",
+      "type": "concept",
+      "count": 6,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1163",
+      "name": "可控核聚变",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0493",
+      "name": "新能源",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1783",
+      "name": "汽车电子",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 0,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0523",
+      "name": "新材料",
+      "type": "concept",
+      "count": 1,
+      "addedCount": 0,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1160",
+      "name": "柔性屏(折叠屏)",
+      "type": "concept",
+      "count": 1,
+      "addedCount": 0,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0968",
+      "name": "固态电池",
+      "type": "concept",
+      "count": 1,
+      "addedCount": 0,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0528",
+      "name": "转债标的",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:电网设备",
+      "name": "电网设备",
+      "type": "industry",
       "count": 4,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0825",
-      "name": "新零售",
-      "type": "concept",
-      "count": 7,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0906",
-      "name": "流感",
+      "bk": "BK0601",
+      "name": "海工装备",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0834",
-      "name": "乡村振兴",
-      "type": "concept",
-      "count": 7,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0623",
-      "name": "海洋经济",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0577",
-      "name": "核能核电",
+      "bk": "BK0705",
+      "name": "上证380",
       "type": "concept",
       "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0482",
-      "name": "一般零售",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0967",
-      "name": "水产概念",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1183",
-      "name": "谷子经济",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1166",
-      "name": "低空经济",
-      "type": "concept",
-      "count": 1,
       "addedCount": 0,
       "firstIgnite": true
     },
     {
-      "bk": "BK0506",
-      "name": "创投",
+      "bk": "BK1003",
+      "name": "抽水蓄能",
       "type": "concept",
-      "count": 5,
-      "addedCount": 0,
+      "count": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0595",
-      "name": "风能",
+      "bk": "BK0597",
+      "name": "水利建设",
       "type": "concept",
-      "count": 1,
-      "addedCount": 0,
+      "count": 2,
+      "addedCount": 1,
       "firstIgnite": true
     }
   ]
