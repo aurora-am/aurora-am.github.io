@@ -1,60 +1,68 @@
 {
-  "seq": 44,
-  "asOf": "2026-12-15 11:16:00",
+  "seq": 45,
+  "asOf": "2026-12-15 13:01:00",
   "date": "2026-12-15",
   "boards": [
     {
-      "bk": "BK1030",
-      "name": "电机Ⅱ",
+      "bk": "HY:房地产开",
+      "name": "房地产开",
       "type": "industry",
-      "count": 3,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0905",
-      "name": "传感器",
-      "type": "concept",
-      "count": 1,
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:汽车零部",
-      "name": "汽车零部",
-      "type": "industry",
-      "count": 3,
+      "bk": "BK0900",
+      "name": "新能源车",
+      "type": "concept",
+      "count": 10,
+      "addedCount": 1,
+      "firstIgnite": false
+    },
+    {
+      "bk": "BK0917",
+      "name": "半导体概念",
+      "type": "concept",
+      "count": 6,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1793",
-      "name": "物理AI",
+      "bk": "BK1090",
+      "name": "机器人概念",
       "type": "concept",
-      "count": 1,
-      "addedCount": 0,
+      "count": 11,
+      "addedCount": 1,
+      "firstIgnite": false
+    },
+    {
+      "bk": "HY:自动化设",
+      "name": "自动化设",
+      "type": "industry",
+      "count": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
       "bk": "BK1762",
       "name": "高端装备",
       "type": "concept",
-      "count": 4,
+      "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1150",
-      "name": "新型工业化",
+      "bk": "BK1721",
+      "name": "高成长股",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0910",
-      "name": "专用设备",
-      "type": "industry",
+      "bk": "BK0952",
+      "name": "第三代半导体",
+      "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
