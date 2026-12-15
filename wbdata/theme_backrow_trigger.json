@@ -1,13 +1,61 @@
 {
-  "seq": 45,
-  "asOf": "2026-12-15 13:01:00",
+  "seq": 46,
+  "asOf": "2026-12-15 13:15:00",
   "date": "2026-12-15",
   "boards": [
     {
-      "bk": "HY:房地产开",
-      "name": "房地产开",
+      "bk": "BK1740",
+      "name": "久不分红",
+      "type": "concept",
+      "count": 11,
+      "addedCount": 11,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1244",
+      "name": "小家电",
       "type": "industry",
       "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1705",
+      "name": "风险提示",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1690",
+      "name": "基金增仓",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0653",
+      "name": "养老概念",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1262",
+      "name": "乘用车",
+      "type": "industry",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1029",
+      "name": "汽车整车",
+      "type": "concept",
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -15,25 +63,441 @@
       "bk": "BK0900",
       "name": "新能源车",
       "type": "concept",
-      "count": 10,
-      "addedCount": 1,
+      "count": 12,
+      "addedCount": 2,
       "firstIgnite": false
     },
     {
-      "bk": "BK0917",
-      "name": "半导体概念",
+      "bk": "BK0802",
+      "name": "智能驾驶",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0985",
+      "name": "换电概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0864",
+      "name": "氢能源",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1696",
+      "name": "私募新进",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0700",
+      "name": "充电桩",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 4,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0920",
+      "name": "车联网(车路云)",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1646",
+      "name": "消费电子概念",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 4,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1783",
+      "name": "汽车电子",
       "type": "concept",
       "count": 6,
-      "addedCount": 1,
+      "addedCount": 6,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0891",
+      "name": "芯片概念",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1735",
+      "name": "股东户数减少",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0588",
+      "name": "光伏概念",
+      "type": "concept",
+      "count": 6,
+      "addedCount": 6,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0590",
+      "name": "西部大开发",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 5,
       "firstIgnite": true
     },
     {
       "bk": "BK1090",
       "name": "机器人概念",
       "type": "concept",
-      "count": 11,
+      "count": 15,
+      "addedCount": 5,
+      "firstIgnite": false
+    },
+    {
+      "bk": "BK0989",
+      "name": "储能概念",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 5,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1138",
+      "name": "液冷服务器",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1184",
+      "name": "人形机器人",
+      "type": "concept",
+      "count": 8,
+      "addedCount": 2,
+      "firstIgnite": false
+    },
+    {
+      "bk": "BK1689",
+      "name": "基金减仓",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1793",
+      "name": "物理AI",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0644",
+      "name": "特斯拉概念",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1166",
+      "name": "低空经济",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1733",
+      "name": "增持计划",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0712",
+      "name": "一带一路",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1030",
+      "name": "电机Ⅱ",
+      "type": "industry",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0984",
+      "name": "华为汽车",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0680",
+      "name": "智能家居",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0568",
+      "name": "深成500",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0833",
+      "name": "小米概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0668",
+      "name": "医疗器械概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1650",
+      "name": "通信技术",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0854",
+      "name": "华为概念",
+      "type": "concept",
+      "count": 6,
+      "addedCount": 6,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0714",
+      "name": "5G概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0577",
+      "name": "核能核电",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0494",
+      "name": "节能环保",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1742",
+      "name": "控制权变更",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0506",
+      "name": "创投",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0843",
+      "name": "天然气",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1649",
+      "name": "油气资源",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0528",
+      "name": "转债标的",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1736",
+      "name": "股东户数增加",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1648",
+      "name": "电池技术",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0922",
+      "name": "数据中心",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1137",
+      "name": "存储芯片",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0666",
+      "name": "苹果概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1136",
+      "name": "光通信模块",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0800",
+      "name": "人工智能",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0554",
+      "name": "物联网",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1647",
+      "name": "电网概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0581",
+      "name": "智能电网",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0523",
+      "name": "新材料",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 3,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1710",
+      "name": "先进制造风格",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0905",
+      "name": "传感器",
+      "type": "concept",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": false
+    },
+    {
+      "bk": "BK1695",
+      "name": "私募重仓",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0689",
+      "name": "阿里概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0845",
+      "name": "百度概念",
+      "type": "concept",
+      "count": 2,
+      "addedCount": 2,
+      "firstIgnite": true
     },
     {
       "bk": "HY:自动化设",
