@@ -1,22 +1,22 @@
 {
-  "seq": 43,
-  "asOf": "2026-12-15 10:58:00",
+  "seq": 44,
+  "asOf": "2026-12-15 11:16:00",
   "date": "2026-12-15",
   "boards": [
     {
-      "bk": "BK0900",
-      "name": "新能源车",
-      "type": "concept",
-      "count": 9,
-      "addedCount": 3,
+      "bk": "BK1030",
+      "name": "电机Ⅱ",
+      "type": "industry",
+      "count": 3,
+      "addedCount": 2,
       "firstIgnite": true
     },
     {
-      "bk": "BK1090",
-      "name": "机器人概念",
+      "bk": "BK0905",
+      "name": "传感器",
       "type": "concept",
-      "count": 11,
-      "addedCount": 4,
+      "count": 1,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
@@ -28,19 +28,11 @@
       "firstIgnite": true
     },
     {
-      "bk": "BK1184",
-      "name": "人形机器人",
-      "type": "concept",
-      "count": 7,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
       "bk": "BK1793",
       "name": "物理AI",
       "type": "concept",
-      "count": 2,
-      "addedCount": 1,
+      "count": 1,
+      "addedCount": 0,
       "firstIgnite": true
     },
     {
@@ -60,27 +52,11 @@
       "firstIgnite": true
     },
     {
-      "bk": "BK1030",
-      "name": "电机Ⅱ",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
       "bk": "BK0910",
       "name": "专用设备",
       "type": "industry",
       "count": 2,
       "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0905",
-      "name": "传感器",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 2,
       "firstIgnite": true
     }
   ]
