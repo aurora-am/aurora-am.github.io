@@ -1,11 +1,19 @@
 {
-  "seq": 50,
-  "asOf": "2026-12-16 13:00:00",
+  "seq": 51,
+  "asOf": "2026-12-16 13:15:00",
   "date": "2026-12-16",
   "boards": [
     {
-      "bk": "HY:装修建材",
-      "name": "装修建材",
+      "bk": "HY:汽车零部",
+      "name": "汽车零部",
+      "type": "industry",
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:造纸",
+      "name": "造纸",
       "type": "industry",
       "count": 2,
       "addedCount": 1,
