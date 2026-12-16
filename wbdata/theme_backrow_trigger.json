@@ -1,37 +1,21 @@
 {
-  "seq": 52,
-  "asOf": "2026-12-16 14:03:00",
+  "seq": 53,
+  "asOf": "2026-12-16 15:04:00",
   "date": "2026-12-16",
   "boards": [
     {
-      "bk": "BK1235",
-      "name": "环境治理",
+      "bk": "HY:计算机设",
+      "name": "计算机设",
       "type": "industry",
       "count": 2,
-      "addedCount": 2,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0737",
-      "name": "软件开发",
+      "bk": "HY:汽车零部",
+      "name": "汽车零部",
       "type": "industry",
-      "count": 2,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0476",
-      "name": "装修建材",
-      "type": "industry",
-      "count": 2,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1267",
-      "name": "造纸",
-      "type": "industry",
-      "count": 2,
+      "count": 3,
       "addedCount": 2,
       "firstIgnite": true
     }
