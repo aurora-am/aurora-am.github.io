@@ -1,38 +1,14 @@
 {
-  "seq": 49,
-  "asOf": "2026-12-16 11:16:00",
+  "seq": 50,
+  "asOf": "2026-12-16 13:00:00",
   "date": "2026-12-16",
   "boards": [
     {
-      "bk": "BK1030",
-      "name": "电机Ⅱ",
+      "bk": "HY:装修建材",
+      "name": "装修建材",
       "type": "industry",
       "count": 2,
       "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "HY:汽车零部",
-      "name": "汽车零部",
-      "type": "industry",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1036",
-      "name": "半导体",
-      "type": "industry",
-      "count": 5,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0459",
-      "name": "元件",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 3,
       "firstIgnite": true
     }
   ]
