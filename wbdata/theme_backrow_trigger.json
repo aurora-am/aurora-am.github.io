@@ -1,61 +1,45 @@
 {
-  "seq": 54,
-  "asOf": "2026-12-18 10:58:00",
+  "seq": 55,
+  "asOf": "2026-12-18 11:17:00",
   "date": "2026-12-18",
   "boards": [
     {
-      "bk": "BK0854",
-      "name": "华为概念",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0448",
-      "name": "通信设备",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0597",
-      "name": "水利建设",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1072",
-      "name": "中俄贸易概念",
+      "bk": "BK0865",
+      "name": "电子烟",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0665",
-      "name": "电商概念",
+      "bk": "BK0891",
+      "name": "芯片概念",
       "type": "concept",
-      "count": 6,
+      "count": 3,
       "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1740",
+      "name": "久不分红",
+      "type": "concept",
+      "count": 18,
+      "addedCount": 3,
       "firstIgnite": true
     },
     {
       "bk": "BK0554",
       "name": "物联网",
       "type": "concept",
-      "count": 4,
+      "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1689",
-      "name": "基金减仓",
+      "bk": "BK0677",
+      "name": "粤港自贸",
       "type": "concept",
-      "count": 10,
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
@@ -63,16 +47,72 @@
       "bk": "BK0628",
       "name": "智慧城市",
       "type": "concept",
+      "count": 4,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0493",
+      "name": "新能源",
+      "type": "concept",
+      "count": 4,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1690",
+      "name": "基金增仓",
+      "type": "concept",
       "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1104",
-      "name": "信创",
+      "bk": "BK0428",
+      "name": "电力",
+      "type": "industry",
+      "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1699",
+      "name": "股权分散",
       "type": "concept",
       "count": 4,
       "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1024",
+      "name": "绿色电力",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1238",
+      "name": "IT服务Ⅱ",
+      "type": "industry",
+      "count": 3,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0864",
+      "name": "氢能源",
+      "type": "concept",
+      "count": 5,
+      "addedCount": 2,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK1022",
+      "name": "职业教育",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
       "firstIgnite": true
     },
     {
@@ -97,14 +137,6 @@
       "type": "concept",
       "count": 4,
       "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0655",
-      "name": "网络安全",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 2,
       "firstIgnite": true
     },
     {
@@ -148,14 +180,6 @@
       "firstIgnite": true
     },
     {
-      "bk": "BK1238",
-      "name": "IT服务Ⅱ",
-      "type": "industry",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
       "bk": "BK1135",
       "name": "数据要素",
       "type": "concept",
@@ -169,14 +193,6 @@
       "type": "concept",
       "count": 2,
       "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0883",
-      "name": "数字货币",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 2,
       "firstIgnite": true
     }
   ]
