@@ -1,139 +1,43 @@
 {
-  "seq": 55,
-  "asOf": "2026-12-18 11:17:00",
+  "seq": 56,
+  "asOf": "2026-12-18 13:00:00",
   "date": "2026-12-18",
   "boards": [
-    {
-      "bk": "BK0865",
-      "name": "电子烟",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0891",
-      "name": "芯片概念",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
     {
       "bk": "BK1740",
       "name": "久不分红",
       "type": "concept",
-      "count": 18,
-      "addedCount": 3,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0554",
-      "name": "物联网",
-      "type": "concept",
-      "count": 5,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0677",
-      "name": "粤港自贸",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0628",
-      "name": "智慧城市",
-      "type": "concept",
-      "count": 4,
+      "count": 20,
       "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0493",
-      "name": "新能源",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
       "firstIgnite": true
     },
     {
       "bk": "BK1690",
       "name": "基金增仓",
       "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0428",
-      "name": "电力",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1699",
-      "name": "股权分散",
-      "type": "concept",
       "count": 4,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1024",
-      "name": "绿色电力",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1238",
-      "name": "IT服务Ⅱ",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0864",
-      "name": "氢能源",
-      "type": "concept",
-      "count": 5,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1022",
-      "name": "职业教育",
-      "type": "concept",
-      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1061",
-      "name": "数字经济",
+      "bk": "BK1716",
+      "name": "反转股",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1650",
-      "name": "通信技术",
+      "bk": "BK0668",
+      "name": "医疗器械概念",
       "type": "concept",
-      "count": 4,
+      "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0714",
-      "name": "5G概念",
+      "bk": "BK1765",
+      "name": "自由贸易港",
       "type": "concept",
       "count": 4,
       "addedCount": 1,
@@ -143,53 +47,53 @@
       "bk": "BK1193",
       "name": "海南自贸",
       "type": "concept",
-      "count": 12,
+      "count": 13,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1071",
-      "name": "跨境支付",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0886",
-      "name": "智慧政务",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0920",
-      "name": "车联网(车路云)",
-      "type": "concept",
+      "bk": "BK0428",
+      "name": "电力",
+      "type": "industry",
       "count": 4,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0556",
-      "name": "移动支付",
+      "bk": "BK0615",
+      "name": "中药概念",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0675",
+      "name": "病毒防治",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK1135",
-      "name": "数据要素",
+      "bk": "BK0664",
+      "name": "婴童概念",
+      "type": "concept",
+      "count": 3,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "BK0808",
+      "name": "军民融合",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0447",
-      "name": "互联网服务",
+      "bk": "BK0838",
+      "name": "东北振兴",
       "type": "concept",
       "count": 2,
       "addedCount": 1,
