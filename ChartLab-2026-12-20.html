@@ -799,7 +799,7 @@ body {
 .notes-date-label { font-size:13px; font-weight:700; margin:4px 0 12px; }
 
 /* ===== 工作台权限控制：未解锁时隐藏全部内容，解锁后显示 ===== */
-body:not(.miao-unlocked) .app-layout{display:none !important;}
+/* 会员鉴权已停用：内容默认显示，不再依赖 .miao-unlocked */
 
 /* ===== P2-4 导出 PDF：打印样式 + 时点水印 ===== */
 #pdfWatermark {
@@ -842,6 +842,34 @@ body.dark .wb-date-input{background:var(--card-bg,#161b22);color:#c9d1d9;color-s
 }
 body.wb-readonly .wb-datenav{opacity:1}
 </style>
+
+<style id="noauthHideStyle">
+/* 2026-12-20 会员鉴权停用：隐藏登录/会员/徽章入口 */
+#vipBadge,#vipBuyBtn,#vipChpwBtn,#vipLogoutBtn,.vip-badge,.vip-buy{display:none !important;}
+</style>
+
+<!-- 🛡️ 2026-12-20 会员鉴权彻底停用：强制 isPro=true，隐藏登录/会员入口，不依赖任何鉴权脚本 -->
+<script>
+(function(){
+  function pin(o){ if(o){ try{o.isPro=true;}catch(e){} } }
+  pin(window.__MIAO_NOAUTH_STATE__={});
+  // 鉴权模块可能在任意时刻创建/替换 MiaoSB.state → 定时钉死
+  function enforce(){
+    if(window.MiaoSB){
+      pin(window.MiaoSB.state||{});
+      if(!window.MiaoSB.state)window.MiaoSB.state=window.__MIAO_NOAUTH_STATE__;
+      ['openPurchase','openChangePw','logout'].forEach(function(k){
+        try{window.MiaoSB[k]=function(){return false;};}catch(e){}
+      });
+    }
+    document.body&&document.body.classList.add('miao-unlocked');
+  }
+  enforce();
+  setInterval(enforce,300);  // 常驻：确保任何时刻切页/鉴权刷新后 isPro 恒为 true
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforce);
+  window.addEventListener('miao:state',enforce);
+})();
+</script>
 </head>
 <body>
 
