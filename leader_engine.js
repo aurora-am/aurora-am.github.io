@@ -64,123 +64,75 @@ function candleSVG(bars) {
 }
 function renderHTML(data) {
   const { tradeDate, emotion, downNote, phase, genTime, klines = {}, decision } = data;
-  const c6 = decision && decision.cycle6 || { phase: '—', reason: '', riskLevel: 'mid', ban: false };
-  const isEmpty = !decision || decision.mode === '空窗口';
-  const cycCls = { 冰点: 'cyc-cold', 启动: 'cyc-start', 发酵主升: 'cyc-up', 良性分歧: 'cyc-good', 恶性分歧: 'cyc-bad', 退潮: 'cyc-tide' };
-  const cycClsUsed = cycCls[c6.phase] || 'cyc-cold';
+  const d = decision || { mode: '候选雷达', totalRaw: 0, groupA: [], groupB: [], excluded: [], themeRank: [], watchA: [], watchB: [], cycleBg: {} };
+  const bg = d.cycleBg || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hasData = d.totalRaw > 0;
 
-  // 窗口判定四条件表（顶层，先于任何标的）
-  const checkRows = (decision && decision.checks || []).map(c =>
-    `<tr><td>${c.pass ? '✅' : '❌'}</td><td>${c.name}</td><td>${c.detail}</td></tr>`).join('');
-  const checkTable = checkRows
-    ? `<table class="gate-tb"><tr><th>判定</th><th>条件</th><th>依据</th></tr>${checkRows}</table>` : '';
+  // 题材强度概览
+  const themeRows = (d.themeRank || []).map((t, i) =>
+    `<tr><td>${i + 1}</td><td><b>${esc(t.name)}</b></td><td>${t.count}</td><td>${t.maxLbc}板</td><td>${t.score}</td><td>${esc(t.leader || '—')}</td></tr>`).join('');
+  const themeTable = themeRows
+    ? `<table class="rank-tb"><tr><th>#</th><th>题材</th><th>涨停</th><th>最高</th><th>强度</th><th>龙头</th></tr>${themeRows}</table>`
+    : '<div class="muted">无题材聚类数据</div>';
 
-  // 空窗口横幅：无主线 / 无合格真龙 / 情绪不支持 → 空仓等待，零标的
-  const emptyBlock = isEmpty ? `
-  <div class="window-card empty">
-    <div class="win-badge">⚪ 空窗口</div>
-    <div class="win-head">${decision ? decision.emptyKind : '无主线'} · 空仓等待</div>
-    <div class="win-reason">${decision ? decision.emptyReason : '数据未就绪，不生成可买标的'}</div>
-    <div class="win-impulse">🛑 交易冲动拦截：${decision ? decision.impulseGuard : '上一笔利润不得自动授权下一笔交易，继续空仓等待。'}</div>
-    <div class="win-tip">本面板按「龙空龙」纪律执行：无主线、无合格真龙或情绪不支持时，不推送任何标的、不硬凑早盘计划。等情绪回暖、最强方向明确且真龙核验达标后，再重新生成计划。</div>
-  </div>` : '';
-
-  // 龙窗口横幅
-  const winBlock = !isEmpty ? `
-  <div class="window-card live">
-    <div class="win-badge">🔥 龙窗口</div>
-    <div class="win-head">${decision.main.lid.name} · ${decision.main.lid.lbc}板 · ${decision.main.t.name}主线</div>
-    <div class="win-reason">四条件全部满足，进入龙窗口；按选股链给出唯一真龙主计划，观察票仅作参考。</div>
-  </div>` : '';
-
-  // 真龙主计划卡：固定模块（规则8）
-  const mainCard = (() => {
-    if (isEmpty) return '';
-    const m = decision.main;
-    const lid = m.lid, t = m.t, st = m.st, v = m.verify, tq = m.threeQ, lh = m.lhbEval, p = m.plan, cap = m.positionCap, ex = m.exitCheck, va = m.volumeAccel;
-    const bars = klines[lid.code];
+  // 候选卡：题材身份 / 状态 / 未通过条件 / 次日触发信号 / 评分项
+  const candCard = (c, tier) => {
+    const bars = klines[c.code];
     const kline = bars
-      ? `<div class="pc-kline"><div class="pc-kcap">${lid.name} 近90交易日日K（红涨绿跌·含MACD）</div>${candleSVG(bars)}</div>`
+      ? `<div class="pc-kline"><div class="pc-kcap">${esc(c.name)} 近90交易日日K（红涨绿跌）</div>${candleSVG(bars)}</div>`
       : '';
-    const partRows = st.parts.map(x => `<tr><td>${x[0]}</td><td><b>${x[1]}</b>/${x[2]}</td><td>${x[3]}</td></tr>`).join('');
-    const vRows = v.items.map(x => `<tr><td>${x.pass ? '✅' : '⚠️'}</td><td>${x.name}</td><td>${x.note}</td></tr>`).join('');
-    const tqRows = tq.triggered
-      ? tq.items.map(x => `<tr><td>${x.pass === true ? '✅' : x.pass === false ? '❌' : '❔'}</td><td>${x.q}</td><td>${x.note}</td></tr>`).join('')
-      : `<tr><td>—</td><td colspan="2">${tq.text}（无分歧不触发三问）</td></tr>`;
-    const lhbTags = lh.have
-      ? lh.tags.map(x => `<span class="lhb-tag ${lh.score < 0 ? 'neg' : 'pos'}">${x}</span>`).join('')
+    const scoreRows = (c.scoreItems || []).map(x =>
+      `<tr><td>${x.name}</td><td><b>${x.val}</b>/${x.max}</td><td>${esc(x.note)}</td></tr>`).join('');
+    const failedHtml = (c.failed && c.failed.length)
+      ? c.failed.map(f => `<span class="chip warn-chip">${esc(f)}</span>`).join('')
+      : '<span class="chip ok-chip">无未通过项</span>';
+    const trigHtml = (c.triggers || []).map(t => `<li>${esc(t)}</li>`).join('');
+    const lhb = c.lhbEval || {};
+    const lhbTags = lhb.have
+      ? (lhb.tags || []).map(x => `<span class="lhb-tag ${lhb.score < 0 ? 'neg' : 'pos'}">${esc(x)}</span>`).join('')
       : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
-    const exRows = ex.items.map(x => `<tr><td>${x.ok ? '✅' : '❌'}</td><td>${x.name}</td><td>${x.note}</td></tr>`).join('');
-    const buyRows = p.noBuy
-      ? `<div class="plan-row"><span class="pk">买点状态</span><span class="pv warn">${p.noBuyWhy} · 不提供价格与买入建议</span></div>
-         <div class="plan-row"><span class="pk">观察条件</span><span class="pv">${p.trigger}</span></div>`
-      : `<div class="plan-row"><span class="pk">买点触发</span><span class="pv"><b>${p.modeName}</b> · ${p.trigger}</span></div>
-         <div class="plan-row"><span class="pk">价格区间</span><span class="pv"><b class="pos">${p.entryLow} ~ ${p.entryHigh} 元</b>（涨停价 ${lid.ztPrice ? f2(lid.ztPrice) : '—'}）</span></div>`;
-    return `
-  <details class="pc main-pc" open>
-    <summary>
-      <div class="pc-head">
-        <div class="pc-title">★ 真龙主计划 <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
-        <div class="pc-lbc">${lid.lbc}板</div>
+    const stCls = ({ 加速: 'st-up', 分歧: 'st-div', 回踩: 'st-pull', 缩量: 'st-thin', 换手: 'st-swap' })[c.status] || 'st-swap';
+    return `<details class="pc ${tier === 'A' ? 'main-pc' : 'b-pc'}">
+      <summary>
+        <div class="pc-head"><div class="pc-title"><span class="tier tier-${tier}">${tier}</span> <span class="pc-name">${esc(c.name)}</span><span class="pc-code">${esc(c.code)}</span></div><div class="pc-lbc">${c.lbc}板</div></div>
+        <div class="pc-sub"><span class="badge">${esc(c.theme)}</span><span class="badge stbadge">${esc(c.identity)}</span><span class="badge ${stCls}">${esc(c.status)}</span><span class="badge dim">雷达 ${c.score}分</span></div>
+      </summary>
+      <div class="pc-body">
+        ${kline}
+        <div class="mod"><div class="mod-k">① 题材身份</div><div class="mod-v">${esc(c.theme)}主线 · ${esc(c.identity)} · 标签 ${(c.badges || []).length ? esc(c.badges.join('/')) : '—'}</div></div>
+        <div class="mod"><div class="mod-k">② 当前状态</div><div class="mod-v"><span class="badge ${stCls}">${esc(c.status)}</span> ${esc(c.statusNote)}</div></div>
+        <div class="mod"><div class="mod-k">③ 评分项（备注制 · 不一票否决 · 合计 ${c.score}/50）</div><div class="mod-v"><table class="st-tb"><tr><th>维度</th><th>得分</th><th>依据</th></tr>${scoreRows}</table></div></div>
+        <div class="mod"><div class="mod-k">④ 未通过条件（保留并备注）</div><div class="mod-v chips">${failedHtml}</div></div>
+        <div class="mod"><div class="mod-k">⑤ 次日观察触发信号</div><div class="mod-v"><ul class="trig">${trigHtml}</ul></div></div>
+        <div class="mod"><div class="mod-k">⑥ 龙虎榜筹码</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div></div></div>
       </div>
-      <div class="pc-sub"><span class="badge cycbadge ${cycClsUsed}">${c6.phase}</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}主线</span><span class="badge ${p.noBuy ? 'dim' : ''}">${p.modeName}</span></div>
-    </summary>
-    <div class="pc-body">
-      ${kline}
-      <div class="mod"><div class="mod-k">① 龙/空状态 · 情绪周期</div><div class="mod-v"><b class="pos">龙窗口</b> · 周期【${c6.phase}】 · ${c6.reason}</div></div>
-      <div class="mod"><div class="mod-k">② 板块强度（0-100量化）</div><div class="mod-v"><table class="st-tb"><tr><th>分项</th><th>得分</th><th>依据</th></tr>${partRows}</table><div class="muted">${t.name}主线 ${t.count} 家涨停 / ${yi(t.amount)}亿 · 最高 ${t.maxLbc} 板</div></div></div>
-      <div class="mod"><div class="mod-k">③ 真龙身份核验（6项 · ${v.passCount}/${v.total} · ${v.pass ? '达标' : '存疑'}）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>维度</th><th>依据</th></tr>${vRows}</table><div class="muted">最高板仅作参考，不直接判定龙头；分时级指标已标注口径，不捏造。</div></div></div>
-      <div class="mod"><div class="mod-k">④ 龙虎榜筹码&席位</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div>${lh.have ? '<div class="muted">席位评估 ' + (lh.score >= 0 ? '+' : '') + lh.score + ' 分（合力加分 / 出货一日游扣分 / 拉萨量化标记）</div>' : ''}</div></div>
-      <div class="mod"><div class="mod-k">⑤ 分歧三问（放量炸板/开板时校验）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>问题</th><th>依据</th></tr>${tqRows}</table><div class="muted">三项未全过或缺当日分时数据，不生成买点，只观察。${va.hit ? ' ⚠️ ' + va.text : ''}</div></div></div>
-      <div class="mod plan-mod"><div class="mod-k">⑥ 早盘交易计划 · ${p.modeName}</div><div class="mod-v">
-        ${buyRows}
-        <div class="plan-row"><span class="pk">结构止损</span><span class="pv neg">${p.stopStruct}${p.priceStop !== '—' ? '；价格上限 ' + p.priceStop + ' 元（最大允许亏损 ' + (p.maxLoss ? (p.maxLoss * 100).toFixed(0) + '%' : '—') + '）' : ''}</span></div>
-        <div class="plan-row"><span class="pk">失效条件</span><span class="pv warn">${ex.text}</span></div>
-        <div class="plan-row"><span class="pk">分批止盈</span><span class="pv pos">${p.takeProfit}</span></div>
-        <div class="plan-row"><span class="pk">动态高度</span><span class="pv">${p.height.text} · ${p.height.reg}</span></div>
-        <div class="plan-row"><span class="pk">仓位上限</span><span class="pv">${cap.text}</span></div>
-        <div class="plan-row"><span class="pk">风险提示</span><span class="pv warn">${p.risks}</span></div>
-      </div></div>
-      <div class="mod"><div class="mod-k">⑦ 龙头退出校验（持筹者 · 严禁补仓摊低成本）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>校验项</th><th>依据</th></tr>${exRows}</table><div class="${ex.invalid ? 'warn' : 'muted'}">${ex.text}</div></div></div>
-    </div>
-  </details>`;
-  })();
+    </details>`;
+  };
 
-  // 观察备选：最多1只，明确「只观察，不推荐买入」，不进入推荐区
-  const watchCard = (() => {
-    if (isEmpty || !decision.watch) return '';
-    const w = decision.watch, lid = w.lid, t = w.t, st = w.st, p = w.plan;
-    return `
-  <details class="pc watch-pc">
-    <summary>
-      <div class="pc-head">
-        <div class="pc-title">👁 观察备选 <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
-        <div class="pc-lbc">${lid.lbc}板</div>
-      </div>
-      <div class="pc-sub"><span class="badge dim">只观察 · 不推荐买入</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}</span></div>
-    </summary>
-    <div class="pc-body">
-      <div class="win-impulse" style="margin-top:0">${w.note}</div>
-      <div class="mod"><div class="mod-k">用途</div><div class="mod-v">仅用于观察板块强弱与资金轮动，非真龙、不进入推荐区；不提供买点与价格。</div></div>
-      <div class="mod"><div class="mod-k">观察条件</div><div class="mod-v">${p.trigger}</div></div>
-    </div>
-  </details>`;
-  })();
+  const tierBlock = (list, tier, title, sub) => {
+    if (!list || !list.length) return `<div class="sec-t">${title} <em>${sub}</em></div><div class="muted" style="margin-bottom:12px">本档暂无标的</div>`;
+    return `<div class="sec-t ${tier === 'A' ? 'sec-a' : 'sec-b'}">${title} <em>${sub}</em></div>${list.map(c => candCard(c, tier)).join('')}`;
+  };
 
-  // 板块强度排序（龙窗口，仅展示通过60分的题材）
-  const rankRows = !isEmpty
-    ? (decision.themeRank || []).map((s, i) => `<tr><td>${i + 1}</td><td><b>${s.t.name}</b></td><td>${s.st.score}</td><td>${s.lid.name}(${s.lid.lbc}板)</td><td>${s.lhbEval.have ? (s.lhbEval.score >= 0 ? '+' : '') + s.lhbEval.score : '无榜'}</td></tr>`).join('')
-    : '';
-  const rankBlock = rankRows
-    ? `<div class="sec-t">主线强度排序 <em>0-100量化 · 低于60分过滤 · 每条主线仅保留唯一龙头</em></div>
-  <table class="rank-tb"><tr><th>#</th><th>主线</th><th>强度分</th><th>唯一龙头</th><th>席位</th></tr>${rankRows}</table>` : '';
+  // 每档优先盯：1-2只（精简摘要）
+  const focusBlock = (list, tier) => {
+    if (!list || !list.length) return '';
+    const rows = list.map(c => `<tr><td><span class="tier tier-${tier}">${tier}</span></td><td><b>${esc(c.name)}</b> ${esc(c.code)}</td><td>${esc(c.identity)}</td><td><span class="badge ${({ 加速: 'st-up', 分歧: 'st-div', 回踩: 'st-pull', 缩量: 'st-thin', 换手: 'st-swap' })[c.status] || 'st-swap'}">${esc(c.status)}</span></td><td>${esc(c.triggers && c.triggers[0] || '—')}</td></tr>`).join('');
+    return `<table class="focus-tb"><tr><th>档</th><th>优先盯</th><th>身份</th><th>状态</th><th>核心触发</th></tr>${rows}</table>`;
+  };
+
+  // 硬排除清单
+  const exRows = (d.excluded || []).map(c =>
+    `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.theme)}</td><td><span class="ex-cat">${esc(c.cat)}</span></td><td>${esc(c.reason)}</td></tr>`).join('');
+  const exBlock = exRows
+    ? `<div class="sec-t sec-x">硬排除清单 <em>${d.totalExcluded} 只 · 仅5类硬条件 · 其余瑕疵保留备注</em></div><table class="rank-tb ex-tb"><tr><th>代码</th><th>名称</th><th>题材</th><th>排除类型</th><th>原因</th></tr>${exRows}</table>`
+    : '<div class="muted">无硬排除标的</div>';
 
   const moodMini = `<div class="mood-mini">
     <span>涨停 <b>${emotion.zt}</b></span><span>连板 <b>${emotion.lb}</b></span><span>最高 <b class="pos">${emotion.maxLbc}板</b></span>
     <span>炸板 <b>${emotion.diverge}%</b></span><span>一字 <b>${emotion.oneRatio != null ? (emotion.oneRatio * 100).toFixed(0) + '%' : '—'}</b></span>
-    <span>退潮风险 <b class="${emotion.risk >= 55 ? 'warn' : ''}">${emotion.risk}</b></span>
-    <span>晋级率 <b>${emotion.jiezhi && emotion.jiezhi.jinjiRate != null ? emotion.jiezhi.jinjiRate + '%' : 'MISS'}</b></span>
-    <span>溢价 <b class="${emotion.jiezhi && emotion.jiezhi.premium < 0 ? 'warn' : 'pos'}">${emotion.jiezhi && emotion.jiezhi.premium != null ? emotion.jiezhi.premium + '%' : 'MISS'}</b></span>
+    <span>情绪背景 <b>${esc(bg.phase || '—')}</b></span>
   </div>`;
 
   return `<!DOCTYPE html>
@@ -188,7 +140,7 @@ function renderHTML(data) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="theme-color" content="#0e1117"/>
-<title>龙头战法 · 龙空龙决策面板 ${tradeDate}</title>
+<title>板块龙头候选雷达 ${tradeDate}</title>
 <style>
 :root{--bg:#0e1117;--panel:#161b22;--panel2:#1c2128;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--red:#f85149;--green:#3fb950;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -199,60 +151,49 @@ body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMac
 #refreshInfo{font-size:11px;color:var(--muted)}
 header{margin-bottom:10px}
 h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
-.src{color:var(--muted);font-size:11px;margin-top:3px}
-.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}.muted{color:var(--muted);font-size:11px;margin-top:5px}
-/* 窗口判定 */
-.win-card{margin:12px 0;padding:16px;border-radius:14px;border:2px solid var(--line)}
-.win-card.live{border-color:var(--red);background:linear-gradient(135deg,rgba(248,81,73,.12),rgba(248,81,73,.03))}
-.win-card.empty{border-color:var(--muted);background:rgba(139,148,158,.06);text-align:center}
-.win-badge{display:inline-block;font-size:13px;font-weight:800;padding:4px 14px;border-radius:20px;margin-bottom:8px}
-.live .win-badge{background:rgba(248,81,73,.2);color:var(--red)}
-.empty .win-badge{background:rgba(139,148,158,.2);color:var(--text)}
-.win-head{font-size:20px;font-weight:800;line-height:1.4}
-.win-reason{font-size:13px;color:#c9d1d9;margin-top:8px;line-height:1.7}
-.win-impulse{font-size:13px;color:var(--yellow);margin-top:12px;padding:10px 12px;border:1px dashed var(--yellow);border-radius:8px;background:rgba(210,153,34,.07);line-height:1.7}
-.win-tip{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
-/* 情绪周期徽章 */
-.cyc-wrap{margin:12px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.src{color:var(--muted);font-size:11px;margin-top:3px;line-height:1.6}
+.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}.muted{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.7}
+/* 背景条 */
+.cyc-wrap{margin:12px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 .cyc-wrap .lab{font-size:11px;color:var(--muted);margin-bottom:6px}
-.cyc-badge{display:inline-block;font-size:20px;font-weight:800;padding:5px 16px;border-radius:24px;letter-spacing:1px}
-.cyc-up{background:rgba(248,81,73,.18);color:var(--red);border:1px solid rgba(248,81,73,.4)}
-.cyc-start{background:rgba(240,136,62,.18);color:var(--orange);border:1px solid rgba(240,136,62,.4)}
-.cyc-good{background:rgba(88,166,255,.16);color:var(--blue);border:1px solid rgba(88,166,255,.4)}
-.cyc-bad{background:rgba(210,153,34,.18);color:var(--yellow);border:1px solid rgba(210,153,34,.4)}
-.cyc-tide{background:rgba(63,185,80,.18);color:var(--green);border:1px solid rgba(63,185,80,.4)}
-.cyc-cold{background:rgba(139,148,158,.18);color:var(--muted);border:1px solid var(--line)}
+.cyc-badge{display:inline-block;font-size:15px;font-weight:800;padding:4px 14px;border-radius:20px}
+.cyc-badge.hi{background:rgba(63,185,80,.16);color:var(--green)}
+.cyc-badge.md{background:rgba(210,153,34,.16);color:var(--yellow)}
 .cyc-reason{font-size:12px;color:#c9d1d9;margin-top:8px}
 .mood-mini{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11px;color:var(--muted)}
 .mood-mini b{color:var(--text);font-size:12px}
-.sec-t{font-size:13px;font-weight:700;color:var(--blue);margin:16px 2px 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sec-t{font-size:14px;font-weight:700;color:var(--blue);margin:18px 2px 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sec-t em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
-/* 通用判定表 */
-.gate-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:8px;overflow:hidden;margin-top:6px}
-.gate-tb th,.gate-tb td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-.gate-tb th{background:var(--panel2);color:var(--muted);font-weight:500;font-size:11px}
-.gate-tb td:first-child{width:28px;text-align:center}
-.gate-tb.sm{font-size:11px}
-.rank-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
-.rank-tb th,.rank-tb td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
-.rank-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
-.rank-tb td:nth-child(2){text-align:left}
-/* 计划卡 */
+.sec-a{color:var(--red)}.sec-b{color:var(--orange)}.sec-x{color:var(--green)}
+.rank-tb,.focus-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
+.rank-tb th,.rank-tb td,.focus-tb th,.focus-tb td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.rank-tb th,.focus-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
+.rank-tb td:nth-child(2),.focus-tb td:nth-child(2){text-align:left}
+.ex-tb td:nth-child(5){text-align:left;color:#c9d1d9;font-size:11px}
+.ex-cat{color:var(--green);font-size:11px;white-space:nowrap}
+/* 卡片 */
 .pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.main-pc{border-color:rgba(248,81,73,.4)}
-.watch-pc{border-style:dashed}
+.main-pc{border-color:rgba(248,81,73,.45)}
+.b-pc{border-color:rgba(240,136,62,.35)}
 .pc summary{list-style:none;cursor:pointer;padding:12px}
 .pc summary::-webkit-details-marker{display:none}
 .pc[open] summary{border-bottom:1px solid var(--line)}
 .pc-head{display:flex;justify-content:space-between;align-items:baseline}
 .pc-title{font-size:13px;color:var(--muted)}
-.pc-name{font-size:17px;font-weight:800;color:var(--text);margin-left:6px}
+.pc-name{font-size:17px;font-weight:800;color:var(--text);margin-left:4px}
 .pc-code{font-size:11px;color:var(--muted);margin-left:5px}
 .pc-lbc{font-size:16px;font-weight:800;color:var(--red)}
 .pc-sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
 .badge{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(188,140,255,.14);color:var(--purple);border:1px solid rgba(188,140,255,.28)}
-.badge.stbadge{background:rgba(88,166,255,.14);color:var(--blue);border-color:rgba(88,166,255,.3)}
-.badge.cycbadge{font-weight:700}
+.badge.stbadge{background:rgba(88,166,255,.12);color:var(--blue);border-color:rgba(88,166,255,.3)}
+.badge.dim{background:rgba(139,148,158,.12);color:var(--muted);border-color:var(--line)}
+.badge.st-up{background:rgba(248,81,73,.14);color:var(--red);border-color:rgba(248,81,73,.35)}
+.badge.st-div{background:rgba(210,153,34,.14);color:var(--yellow);border-color:rgba(210,153,34,.35)}
+.badge.st-pull{background:rgba(88,166,255,.14);color:var(--blue);border-color:rgba(88,166,255,.35)}
+.badge.st-thin{background:rgba(139,148,158,.14);color:var(--muted);border-color:var(--line)}
+.badge.st-swap{background:rgba(63,185,80,.14);color:var(--green);border-color:rgba(63,185,80,.35)}
+.tier{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:5px}
+.tier-A{background:var(--red);color:#fff}.tier-B{background:var(--orange);color:#fff}
 .pc-body{padding:12px}
 .pc-kline{margin-bottom:12px}
 .pc-kcap{font-size:11px;color:var(--muted);margin-bottom:4px}
@@ -264,53 +205,57 @@ h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;fo
 .st-tb{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
 .st-tb th,.st-tb td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
 .st-tb th{color:var(--muted);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:11px;padding:2px 8px;border-radius:6px}
+.warn-chip{background:rgba(210,153,34,.12);color:var(--yellow);border:1px solid rgba(210,153,34,.3)}
+.ok-chip{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.trig{margin:0;padding-left:18px}
+.trig li{margin-bottom:4px;font-size:12px}
 .lhb-tags{display:flex;flex-wrap:wrap;gap:5px}
 .lhb-tag{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(139,148,158,.12);border:1px solid var(--line)}
 .lhb-tag.pos{color:var(--red);border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
 .lhb-tag.neg{color:var(--green);border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
-.plan-mod .mod-v{background:var(--panel2);border-radius:8px;padding:8px 10px}
-.plan-row{display:flex;gap:8px;margin-bottom:6px;font-size:12px}
-.plan-row:last-child{margin-bottom:0}
-.pk{flex:0 0 74px;color:var(--muted)}
-.pv{flex:1;line-height:1.6}
-.note{font-size:11px;color:var(--muted);line-height:1.7;margin:14px 2px}
-footer{font-size:11px;color:var(--muted);text-align:center;margin:18px 2px 6px;padding:12px;border-top:1px solid var(--line);line-height:1.7;font-style:italic}
+.note{font-size:11px;color:var(--muted);line-height:1.8;margin:16px 2px}
+.note b{color:#c9d1d9}
+footer{font-size:11px;color:var(--muted);text-align:center;margin:18px 2px 6px;padding:12px;border-top:1px solid var(--line);line-height:1.7}
 .kl-pop{display:none;position:fixed;z-index:99;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:8px;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.kl-miss{color:var(--muted);font-size:12px}
 </style></head>
 <body>
 <div id="topbar"><button id="refreshBtn" type="button">🔄 刷新数据</button><span id="refreshInfo">数据口径：${phase} · 生成于 ${genTime}</span></div>
 <header>
-  <h1>龙头战法 · 龙空龙决策面板<small>${tradeDate}</small></h1>
-  <div class="src">流程：情绪周期 → 最强资金方向 → 主线确认 → 真龙核验 → 分歧承接 → 买点/退出校验｜${downNote || '真实公开接口'}</div>
+  <h1>板块龙头候选雷达<small>${tradeDate}</small></h1>
+  <div class="src">全量捞取板块核心标的 → A/B分层标注 → 硬排除。涨幅/放量/换手/60日线/通道均评分备注、不一票否决；换手放宽2%-15%，超15%仅标风险。${downNote || '真实公开接口'}</div>
 </header>
 
 <div class="cyc-wrap">
-  <div class="lab">① 市场情绪周期判定（6分类 · 龙空窗口的第一道开关）</div>
-  <span class="cyc-badge ${cycClsUsed}">${c6.phase}</span>
-  <div class="cyc-reason">${c6.reason}</div>
+  <div class="lab">市场情绪背景（仅供参照，不作为筛选开关）</div>
+  <span class="cyc-badge ${bg.riskLevel === 'high' ? 'hi' : 'md'}">${esc(bg.phase || '—')}</span>
+  <div class="cyc-reason">${esc(bg.reason || '')}</div>
   ${moodMini}
 </div>
 
-<div class="sec-t">② 龙 / 空窗口判定 <em>四条件同时满足才进龙窗口 · 先判窗口再谈标的</em></div>
-${checkTable}
+${hasData ? themeTable : '<div class="muted">实时数据未就绪，候选列表暂缺，不做任何推测填充。</div>'}
 
-${winBlock}
-${emptyBlock}
+${hasData ? `<div class="sec-t">完整名单 · A/B 分层 <em>捞取 ${d.totalRaw} 只 → A档 ${d.groupA.length} / B档 ${d.groupB.length} · 硬排除 ${d.totalExcluded} 只</em></div>` : ''}
+${tierBlock(d.groupA, 'A', 'A档 · 核心龙头', '最高辨识度 · 真正带动板块')}
+${tierBlock(d.groupB, 'B', 'B档 · 强势前排', '补涨龙 · 弹性核心 · 早盘带动票')}
 
-${!isEmpty ? rankBlock : ''}
-${mainCard}
-${watchCard}
+${hasData ? `<div class="sec-t">每档优先盯 <em>各档 1-2 只 · 同题材不重复</em></div>
+${focusBlock(d.watchA, 'A')}
+${focusBlock(d.watchB, 'B')}` : ''}
+
+${hasData ? exBlock : ''}
 
 <div class="note">
-<b>龙空龙纪律：</b>顶层先判龙/空窗口；无主线、无合格真龙或情绪不支持时进入空窗口，不推送任何标的、不硬凑早盘计划。上一笔利润不得自动授权下一笔交易。<br/>
-<b>选股链（顺序固定）：</b>最强资金方向 → 主线确认（赚钱效应+梯队共振）→ 真龙核验（启动时序/带动性/后排跟随/分歧紧张/走弱退潮/成交承接，最高板仅参考）→ 分歧三问 → 可执行买点。禁止从涨幅榜/涨停列表直接挑票。<br/>
-<b>无买点不硬凑：</b>一字、连续缩量加速、分歧三问未全过或缺当日分时数据时，只给观察条件，不给价格和买入建议。<b>退出校验：</b>分歧修复/资金撤退/后排亏钱/逻辑成立任一失效，标记买入逻辑失效，严禁补仓摊低成本。<br/>
-数据源真实公开接口，龙虎榜为上一交易日盘后数据，分时级指标标注口径，取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线情绪与龙头定位参考，不构成投资建议。
+<b>筛选逻辑：</b>先按当日最强题材全量捞取板块核心标的（空间最高板/情绪龙头/换手龙/弹性前排/补涨龙/首板二板带动票），再分 A/B 两档标注；不因当天没大涨、小跌、缩量、回调而剔除。<br>
+<b>硬排除（仅5类）：</b>纯蹭概念且板块共振完全不跟 / 有效跌破60日线且反抽无力 / 高位放量长阴出货 / 严重监管异动压力 / 连续一字后承接崩坏。其余瑕疵一律保留并备注。<br>
+<b>评分制（备注不否决）：</b>换手2%-15%健康、超15%标风险不删；当天涨幅不强制≥8%；量能/60日线/上升通道仅评分。<b>取消C档</b>，不列后排跟风、纯低位首板观察票。<br>
+数据源真实公开接口，龙虎榜为上一交易日盘后数据，分时级状态按收盘快照代理口径，取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线候选跟踪参考，不构成投资建议。
 </div>
 <footer>不是每天交易才能做好超短，而是知道哪些交易不该做，才能留住真正的机会。</footer>
 <script>
 window.KL = ${JSON.stringify(klines)};
+function renderKline(bars){
 function renderKline(bars){
   if(!bars||!bars.length) return '';
   var n=bars.length, W=n*8, H=280, padB=6;
@@ -1178,6 +1123,151 @@ var buildDecision = function buildDecision(themes, ctx) {
     emptyReason: '', impulseGuard: '', banText: '',
   };
 };
+var radarMA = function radarMA(bars, n, idx) {
+  if (!bars || bars.length < n) return 0;
+  let s = 0; for (let i = bars.length - n; i < bars.length; i++) s += (+bars[i][idx] || 0);
+  return s / n;
+};
+var radarIsOne = function radarIsOne(r) { return /一字/.test(r.sealType || '') || !!r.isOne; };
+var radarStatus = function radarStatus(r, bars) {
+  const isOne = radarIsOne(r), zbc = r.zbc || 0, ft = r.firstTime || '';
+  let volRatio = null;
+  if (bars && bars.length >= 6) {
+    const v5 = radarMA(bars.slice(0, -1), 5, 5), vt = +bars[bars.length - 1][5] || 0;
+    if (v5 > 0) volRatio = +(vt / v5).toFixed(2);
+  }
+  if (isOne && zbc === 0) return { label: '加速', note: '连续一字/秒板封死，无换手，未持筹者无介入点' };
+  if (zbc > 0) return { label: '分歧', note: '盘中开板' + zbc + '次后回封，分歧转一致待次日确认' };
+  if (bars && bars.length >= 4) {
+    const p2 = bars[bars.length - 2];
+    if (p2 && +p2[2] < +p2[1]) return { label: '回踩', note: '昨日收阴回踩，今日反包涨停，关注承接延续' };
+  }
+  if (volRatio != null && volRatio < 0.7) return { label: '缩量', note: '今日量能仅为5日均量' + (volRatio * 100).toFixed(0) + '%，缩量涨停，需次日补量' };
+  if (ft && ft <= '10:00:00') return { label: '换手', note: '早盘' + ft.slice(0, 5) + '快速封板，换手健康' };
+  return { label: '换手', note: '盘中换手封板，非一字，有介入点' };
+};
+var radarScore = function radarScore(r, bars) {
+  const items = [], failed = [];
+  const turn = r.turnoverRate || 0;
+  let v = 5, note = '换手数据缺失';
+  if (turn >= 2 && turn <= 15) { v = 10; note = '换手' + turn.toFixed(1) + '%健康'; }
+  else if (turn > 15) { v = 5; note = '换手' + turn.toFixed(1) + '%偏高，仅标风险不剔除'; failed.push('换手率' + turn.toFixed(1) + '%>15%（标风险不删）'); }
+  else if (turn > 0) { v = 4; note = '换手' + turn.toFixed(1) + '%，缩量一字/秒板'; failed.push('换手率不足2%，参与度低'); }
+  items.push({ name: '换手健康', val: v, max: 10, note });
+  const lbc = r.lbc || 1, hv = Math.min(10, lbc * 2.5);
+  items.push({ name: '连板高度', val: hv, max: 10, note: lbc + '板' + (lbc < 3 ? '，高度偏低仅备注' : '') });
+  if (lbc < 2) failed.push('首板，带动性未确认');
+  let vv = 5, volNote = '量能数据缺失';
+  if (bars && bars.length >= 6) {
+    const v5 = radarMA(bars.slice(0, -1), 5, 5), vt = +bars[bars.length - 1][5] || 0, ratio = v5 > 0 ? vt / v5 : 0;
+    if (ratio >= 1 && ratio <= 2.5) { vv = 10; volNote = '放量' + ratio.toFixed(2) + '倍健康'; }
+    else if (ratio < 0.7) { vv = 4; volNote = '缩量' + ratio.toFixed(2) + '倍，需补量'; failed.push('缩量涨停（量比' + ratio.toFixed(2) + '），次日需补量'); }
+    else if (ratio > 3) { vv = 6; volNote = '爆量' + ratio.toFixed(2) + '倍，注意分歧'; failed.push('爆量（量比' + ratio.toFixed(2) + '）'); }
+    else { vv = 7; volNote = '量比' + ratio.toFixed(2); }
+  }
+  items.push({ name: '量能', val: vv, max: 10, note: volNote });
+  let m60v = 5, m60note = 'K线不足60日';
+  if (bars && bars.length >= 60) {
+    const close = +bars[bars.length - 1][2] || 0, ma60 = radarMA(bars, 60, 2);
+    if (close > ma60 * 1.05) { m60v = 10; m60note = '站上MA60 ' + ((close / ma60 - 1) * 100).toFixed(0) + '%'; }
+    else if (close > ma60) { m60v = 7; m60note = '略高于MA60'; }
+    else { m60v = 2; m60note = '低于MA60，弱势'; failed.push('收盘低于MA60（差' + (close - ma60).toFixed(2) + '元），仅标注不删'); }
+  }
+  items.push({ name: '60日线', val: m60v, max: 10, note: m60note });
+  let chv = 5, chnote = 'K线不足';
+  if (bars && bars.length >= 20) {
+    const m5 = radarMA(bars, 5, 2), m10 = radarMA(bars, 10, 2), m20 = radarMA(bars, 20, 2);
+    if (m5 > m10 && m10 > m20) { chv = 10; chnote = 'MA5>MA10>MA20 多头排列'; }
+    else if (m5 > m10) { chv = 7; chnote = 'MA5>MA10，中期未完全转多'; failed.push('非完整上升通道（MA10≤MA20）'); }
+    else { chv = 3; chnote = '均线空头/纠缠'; failed.push('均线非多头排列，趋势待修复'); }
+  }
+  items.push({ name: '上升通道', val: chv, max: 10, note: chnote });
+  return { total: items.reduce((a, b) => a + b.val, 0), items, failed };
+};
+var radarHardExclude = function radarHardExclude(r, bars, t) {
+  const isOne = radarIsOne(r), zbc = r.zbc || 0, lbc = r.lbc || 1;
+  if (t.count <= 1 && !r.reason) return { cat: '纯蹭概念', reason: '无板块共振，独立涨停且无明确题材驱动' };
+  if (bars && bars.length >= 60) {
+    const close = +bars[bars.length - 1][2] || 0, ma60 = radarMA(bars, 60, 2), ma60prev = radarMA(bars.slice(0, -5), 60, 2);
+    if (ma60 > 0 && close < ma60 && ma60prev >= ma60) return { cat: '跌破60日线', reason: '收盘' + close.toFixed(2) + '低于MA60 ' + ma60.toFixed(2) + '且均线走平下行，反抽无力' };
+  }
+  if (bars && bars.length >= 20) {
+    const p2 = bars[bars.length - 2], v5 = radarMA(bars.slice(0, -2), 5, 5), gain20 = (+bars[bars.length - 1][2] / +bars[bars.length - 20][2] - 1);
+    if (p2 && v5 > 0 && gain20 > 0.5) {
+      const body = (+p2[1] - +p2[2]) / +p2[1];
+      if (body > 0.05 && +p2[5] > v5 * 1.8) return { cat: '高位放量长阴', reason: '近20日涨幅' + (gain20 * 100).toFixed(0) + '%，前日放量长阴（实体' + (body * 100).toFixed(0) + '%）出货形态' };
+    }
+  }
+  if (lbc >= 8) return { cat: '监管异动', reason: '连续' + lbc + '板，触发严重异常波动监管压力' };
+  if (bars && bars.length >= 20) {
+    const gain20 = (+bars[bars.length - 1][2] / +bars[bars.length - 20][2] - 1);
+    if (gain20 > 1.8) return { cat: '监管异动', reason: '近20日涨幅' + (gain20 * 100).toFixed(0) + '%，累计涨幅过大，监管问询风险高' };
+  }
+  if (isOne && lbc >= 3 && zbc > 0) return { cat: '一字承接崩坏', reason: '连续' + lbc + '板一字后开板' + zbc + '次，承接转弱' };
+  return null;
+};
+var radarIdentity = function radarIdentity(r, t, maxLbc, themeTop) {
+  const p = [];
+  if ((r.lbc || 1) === maxLbc && maxLbc >= 2) p.push('空间龙(' + r.lbc + '板)');
+  if (themeTop && r.code === themeTop.code && r.lbc >= 2) p.push(t.name + '题材龙');
+  if (radarIsOne(r)) p.push('一字龙');
+  else if (r.lbc >= 2 && (r.zbc || 0) === 0) p.push('换手龙');
+  if (themeTop && r.code !== themeTop.code && r.lbc >= 2) p.push('补涨龙');
+  if ((r.lbc || 1) === 1 && t.count >= 3) p.push('首板带动');
+  if (!p.length) p.push('前排个股');
+  return p.join('·');
+};
+var radarTriggers = function radarTriggers(r, bars, t, st) {
+  const out = [];
+  if (st === '加速') out.push('竞价高开≥3%且封单不减 → 排板试错；开板即走，不接一字');
+  else if (st === '分歧') out.push('回踩分时均价不破 + 量能温和 → 低吸；放量跌破均价线 → 放弃');
+  else if (st === '缩量') out.push('次日量比>1.2补量且站稳5日线 → 跟进；继续缩量冲高 → 不追');
+  else if (st === '回踩') out.push('EMA5/10不破 + 分时承接 → 低吸；有效跌破 → 放弃');
+  else out.push('竞价承接强 + 板块≥3家共振 → 打板/回封；板块走弱 → 观望');
+  if (t.count >= 3) out.push('板块共振：题材次日≥3家涨停且龙头不A杀，才确认持续性');
+  return out;
+};
+var buildRadar = function buildRadar(themes, ctx) {
+  const cycle6 = ctx.cycle6 || { phase: '—', riskLevel: 'mid', reason: '', ban: false };
+  const emo = ctx.emoBase || {}, maxLbc = ctx.maxLbc || 0, klines = ctx.klines || {};
+  const scored = themes.map(t => ({ t, st: themeStrength(t, ctx) })).sort((a, b) => b.st.score - a.st.score || b.t.count - a.t.count);
+  const themeRank = scored.map(s => ({ name: s.t.name, count: s.t.count, maxLbc: s.t.maxLbc, amount: s.t.amount, score: s.st.score, leader: s.t.leader }));
+  let raw = 0; const groupA = [], groupB = [], excluded = [];
+  scored.forEach(s => {
+    const t = s.t, top = t.stocks[0];
+    t.stocks.forEach(r => {
+      raw++;
+      const bars = klines[r.code] || null;
+      const ex = radarHardExclude(r, bars, t);
+      if (ex) { excluded.push({ code: r.code, name: r.name, theme: t.name, cat: ex.cat, reason: ex.reason }); return; }
+      const st = radarStatus(r, bars), sc = radarScore(r, bars);
+      const lhb = (ctx.lhbMap || {})[r.code], lhbEval = evalLHB(lhb, lhb && lhb.seats);
+      const cand = {
+        code: r.code, name: r.name, lbc: r.lbc || 1, theme: t.name,
+        identity: radarIdentity(r, t, maxLbc, top), badges: r.badges || [],
+        status: st.label, statusNote: st.note, score: sc.total, scoreItems: sc.items, failed: sc.failed,
+        triggers: radarTriggers(r, bars, t, st.label),
+        isOne: radarIsOne(r), sealType: r.sealType || '', firstTime: r.firstTime || '',
+        turnoverRate: r.turnoverRate || 0, fund: r.fund || 0, floatCap: r.floatCap || 0, ztPrice: r.ztPrice || 0,
+        lhbEval, themeScore: s.st.score,
+      };
+      const isSpace = (r.lbc === maxLbc && maxLbc >= 2);
+      const isThemeTop = (r.code === top.code && r.lbc >= 2);
+      const isTurnDragon = (!cand.isOne && r.lbc >= 2 && (r.zbc || 0) <= 1);
+      if (isSpace || isThemeTop || (isTurnDragon && r.lbc >= 3 && t.count >= 3)) groupA.push(cand);
+      else if (r.lbc >= 2 || (r.lbc === 1 && t.count >= 3 && r.firstTime && r.firstTime <= '09:45:00')) groupB.push(cand);
+      // 后排跟风/纯低位首板：不硬排除，但不进 A/B 推荐区（规则5）
+    });
+  });
+  const cmp = (a, b) => b.themeScore - a.themeScore || b.lbc - a.lbc || b.score - a.score;
+  groupA.sort(cmp); groupB.sort(cmp);
+  const pickWatch = (arr, n) => { const seen = {}, out = []; for (const c of arr) { if (seen[c.theme]) continue; seen[c.theme] = 1; out.push(c); if (out.length >= n) break; } return out; };
+  return {
+    mode: '候选雷达', cycleBg: { phase: cycle6.phase, riskLevel: cycle6.riskLevel, reason: cycle6.reason, mood: emo.mood || '' },
+    totalRaw: raw, totalExcluded: excluded.length, themeRank,
+    groupA, groupB, watchA: pickWatch(groupA, 2), watchB: pickWatch(groupB, 2), excluded,
+  };
+};
 (function LIVE_PIPELINE_IMPL() {
   var UT = '7eea3edcaed734bea9cbfc24409ed989';
   function pdate(d) { return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
@@ -1374,20 +1464,8 @@ var buildDecision = function buildDecision(themes, ctx) {
     }
     var emoBase = emo;
     var yCodes = ySnap && ySnap.codes ? ySnap.codes : [];
-    var dctx = { cycle6: cycle6, emoBase: emoBase, history: history, maxLbc: maxLbc, lhbMap: lhbMap, prevThemes: {}, yCodes: yCodes };
-    var decision = buildDecision(themes, dctx);
-    // 用页面内嵌的真实K线（window.KL）补算 MA5/MA10 + 缩量加速重判，重算结构止损
-    if (decision.mode === '龙窗口') {
-      var maOf = function (bars, n) { if (!bars || bars.length < n) return 0; var cl = bars.slice(-n).map(function (b) { return Number(b[2]) || 0; }); return cl.reduce(function (a, b) { return a + b; }, 0) / n; };
-      [decision.main, decision.watch].filter(Boolean).forEach(function (s) {
-        var bars = (window.KL || {})[s.lid.code];
-        if (bars && bars.length) {
-          s.lid.ma5 = maOf(bars, 5); s.lid.ma10 = maOf(bars, 10);
-          s.volumeAccel = volumeAccel(bars);
-          s.plan = makePlan(s.lid, s.t, decision.cycle6, s.lhbEval, dctx, { dragon: s.verify || null, threeQ: s.threeQ || { triggered: false, strictPass: false }, volumeAccel: s.volumeAccel });
-        }
-      });
-    }
+    var dctx = { cycle6: cycle6, emoBase: emoBase, history: history, maxLbc: maxLbc, lhbMap: lhbMap, prevThemes: {}, yCodes: yCodes, klines: window.KL || {} };
+    var decision = buildRadar(themes, dctx);
     var now = new Date();
     var phase = (now.getHours() * 60 + now.getMinutes()) < 9 * 60 + 30 ? '盘前竞价' : (now.getHours() * 60 + now.getMinutes()) < 15 * 60 ? '盘中' : '盘后';
     var genTime = '' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
