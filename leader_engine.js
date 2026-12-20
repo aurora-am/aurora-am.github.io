@@ -63,141 +63,75 @@ function candleSVG(bars) {
   return `<svg class="candle-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }
 function renderHTML(data) {
-  const { tradeDate, rows, themes, ladder, emotion, downNote, phase, genTime, klines = {}, secBoardList = [], sbMap = {} } = data;
-  const top = rows.slice(0, 25);
-  const lvCls = { buy: 'lv-buy', hold: 'lv-hold', reduce: 'lv-reduce', watch: 'lv-watch' };
-  const moodCls = { 高潮: 'm-hot', 活跃: 'm-warm', 回暖: 'm-up', 平稳: 'm-flat', 低迷: 'm-down', 冰点: 'm-cold', '分歧退潮': 'm-down', '低迷/退潮': 'm-down' };
+  const { tradeDate, emotion, downNote, phase, genTime, klines = {}, decision } = data;
+  const c6 = decision && decision.cycle6 || { phase: '—', reason: '', riskLevel: 'mid' };
+  const ban = decision && decision.ban;
+  const cycCls = { 冰点: 'cyc-cold', 启动: 'cyc-start', 发酵主升: 'cyc-up', 良性分歧: 'cyc-good', 恶性分歧: 'cyc-bad', 退潮: 'cyc-tide' };
+  const cycClsUsed = cycCls[c6.phase] || 'cyc-cold';
 
-  // 龙头分评分规则说明
-  const scoreRuleRows = [
-    ['空间高度（35%）', '连板数越高得分越高：7板35、6板32、5板28、4板24、3板18、2板12、1板6'],
-    ['封单强度（15%）', '封单金额/流通市值，比值越高越强；无市值则用封单金额对数'],
-    ['上板时间（10%）', '越早越好：9:45前10分、10:30前8分、11:30前6分、14:00前4分、之后2分'],
-    ['题材地位（20%）', '同题材涨停家数越多得分越高：≥8家20分、≥5家16分、≥3家12分、≥2家8分'],
-    ['换手健康（10%）', '非一字且换手5-18%得10分；一字或炸板过多扣分'],
-    ['市值适配（10%）', '流通市值50-250亿最适配10分；过小或过大均扣分'],
-  ];
-  const scoreRuleHTML = scoreRuleRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-
-  // 分数阈值操作建议
-  const scoreThresholdHTML = `
-  <div class="st-grid">
-    <div class="st-cell st-s"><b>≥70 分</b><span>无脑买</span>龙头分顶级，空间/封单/题材/换手共振，次日竞价或打板直接上仓位。</div>
-    <div class="st-cell st-b"><b>55-69 分</b><span>可参与</span>龙头分优良，买点清晰，按买入区间分批参与，破止损即走。</div>
-    <div class="st-cell st-w"><b>40-54 分</b><span>观察</span>龙头分一般，需次日弱转强/晋级确认后再跟随，不提前埋伏。</div>
-    <div class="st-cell st-g"><b>&lt;40 分</b><span>放弃</span>龙头分偏低，多为跟风或孤立涨停，不参与。</div>
-  </div>`;
-
-  const leaderCards = top.map(r => {
-    const p = r.plan;
-    const volRows = p.volTable.map(v => `<tr><td>${v[0]}</td><td class="${/出货/.test(v[1]) ? 'neg' : /洗盘|一致/.test(v[1]) ? 'pos' : 'neu'}">${v[1]}</td><td>${v[2]}</td></tr>`).join('');
-    const showNum = r.level === 'buy';
+  // 主计划 / 备选卡片：固定模块
+  const planCard = (s, isBackup) => {
+    if (!s) return '';
+    const lid = s.lid, t = s.t, st = s.st, v = s.verify, lh = s.lhbEval, p = s.plan;
+    const bars = klines[lid.code];
+    const kline = bars
+      ? `<div class="pc-kline"><div class="pc-kcap">${lid.name} 近90交易日日K（红涨绿跌·含MACD）</div>${candleSVG(bars)}</div>`
+      : '';
+    const partRows = st.parts.map(x => `<tr><td>${x[0]}</td><td><b>${x[1]}</b>/${x[2]}</td><td>${x[3]}</td></tr>`).join('');
+    const lhbTags = lh.have ? lh.tags.map(x => `<span class="lhb-tag ${lh.score < 0 ? 'neg' : 'pos'}">${x}</span>`).join('') : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
     return `
-  <details class="lc">
+  <details class="pc${isBackup ? ' pc-bk' : ''}" ${isBackup ? '' : 'open'}>
     <summary>
-      <div class="lc-head">
-        <div class="lc-name">${r.name}<span class="lc-code">${r.code}</span></div>
-        <div class="lc-lbc">${r.lbc}板</div>
+      <div class="pc-head">
+        <div class="pc-title">${isBackup ? '观察备选' : '★ 今日主计划'} <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
+        <div class="pc-lbc">${lid.lbc}板</div>
       </div>
-      <div class="lc-badges">${r.badges.map(b => `<span class="badge">${b}</span>`).join('') || '<span class="badge dim">无</span>'}<span class="badge ${r.score >= 70 ? 'sg-s' : r.score >= 55 ? 'sg-b' : r.score >= 40 ? 'sg-w' : 'sg-g'}">${r.score}分·${p.scoreGrade}</span></div>
-      <div class="lc-meta">
-        <span>涨停价 <b>${r.ztPrice ? f2(r.ztPrice) : '—'}元</b></span>
-        <span>上板 <b>${r.firstTime || '—'}</b></span>
-        <span>流通 <b>${r.floatCap ? (r.floatCap / 1e8).toFixed(0) + '亿' : '—'}</b></span>
-        <span>换手 <b>${r.turnoverRate ? r.turnoverRate.toFixed(1) + '%' : '—'}</b></span>
-      </div>
-      <div class="lc-theme">题材：${r.themes.join(' / ')}</div>
+      <div class="pc-sub"><span class="badge cycbadge ${cycClsUsed}">${c6.phase}</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}主线</span><span class="badge dim">最高 ${t.maxLbc}板</span></div>
     </summary>
-    <div class="lc-body">
-      ${klines[r.code] ? `<div class="tb-kline"><div class="tb-kline-cap">${r.name} 近90交易日日K（红涨绿跌·含MACD）</div>${candleSVG(klines[r.code])}</div>` : ''}
-      ${showNum ? `
-      <div class="num-grid">
-        <div class="num-cell"><label>涨停价</label><b>${r.ztPrice ? f2(r.ztPrice) : '—'}</b></div>
-        <div class="num-cell"><label>成本线</label><b>${p.entryMid}</b></div>
-        <div class="num-cell"><label>止损位</label><b class="neg">${p.stop}</b></div>
-        <div class="num-cell"><label>盈亏比</label><b class="pos">${p.rr1 === '—' ? '—' : p.rr1 + ' / ' + p.rr2}</b></div>
-      </div>` : ''}
-      <div class="lc-dec ${lvCls[r.level]}">
-        <span class="lc-dec-tag">${r.decision}</span>
-        <span class="lc-dec-reason">${r.decisionReason}</span>
-      </div>
-      <div class="op-sec"><b>买卖点分析与操作建议</b></div>
-      <div class="op-row"><span class="op-k">买点</span><span class="op-v">${p.buyText}</span></div>
-      <div class="op-row"><span class="op-k">执行</span><span class="op-v">${p.execute}</span></div>
-      <div class="op-row"><span class="op-k">止损</span><span class="op-v neg">${p.stop}${p.stopPct ? '（涨停价×' + p.stopPct + '，破位即走）' : ''}</span></div>
-      ${showNum ? `<div class="op-row"><span class="op-k">止盈</span><span class="op-v pos">T1 ${p.t1} 元（+10%）先减半仓；T2 ${p.t2} 元（+21%）再减；剩余仓位以 5 日线为生命线，收盘破 5 日线清仓。</span></div>` : ''}
-      ${showNum ? `<div class="op-row"><span class="op-k">盈亏比</span><span class="op-v">${p.winLose}</span></div>` : ''}
-      <div class="op-sec"><b>预判走势</b><p>${p.trend}</p></div>
-      <div class="op-sec"><b>量能 / 换手（出货 vs 洗盘）</b>
-        <table class="tb-vol"><tr><th>盘中量价情形</th><th>性质</th><th>操作</th></tr>${volRows}</table>
-        <div class="tb-anchor">${p.volAnchor}</div>
-      </div>
+    <div class="pc-body">
+      ${kline}
+      <div class="mod"><div class="mod-k">① 标的 / 周期</div><div class="mod-v"><b>${lid.name}(${lid.code})</b> · ${lid.lbc}板 · 周期【${c6.phase}】 · ${t.name}主线（${t.count}家涨停 / ${yi(t.amount)}亿）</div></div>
+      <div class="mod"><div class="mod-k">② 板块强度 ${st.score}分</div><div class="mod-v"><table class="st-tb"><tr><th>分项</th><th>得分</th><th>依据</th></tr>${partRows}</table>${!st.pass ? '<span class="neg">未达60分门槛，已过滤</span>' : ''}</div></div>
+      <div class="mod"><div class="mod-k">③ 龙头身份核验</div><div class="mod-v">${v.notes}${v.pass ? '<span class="pos"> · 核验通过</span>' : '<span class="warn"> · 身份存疑</span>'}</div></div>
+      <div class="mod"><div class="mod-k">④ 龙虎榜筹码结论</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div>${lh.have ? '<div class="lhb-score">席位评估 ' + (lh.score >= 0 ? '+' : '') + lh.score + ' 分（合力加分 / 出货一日游扣分 / 拉萨量化标记）</div>' : ''}</div></div>
+      <div class="mod plan-mod"><div class="mod-k">⑤ 早盘交易计划 · ${p.modeName}</div><div class="mod-v">
+        <div class="plan-row"><span class="pk">触发条件</span><span class="pv">${p.trigger}</span></div>
+        <div class="plan-row"><span class="pk">低吸/打板区间</span><span class="pv"><b class="pos">${p.entryLow} ~ ${p.entryHigh} 元</b>（涨停价 ${lid.ztPrice ? f2(lid.ztPrice) : '—'}）</span></div>
+        <div class="plan-row"><span class="pk">防守止损</span><span class="pv neg">结构止损：${p.stopStruct}；价格上限 ${p.priceStop} 元（最大允许亏损 ${p.maxLoss ? (p.maxLoss * 100).toFixed(0) + '%' : '—'}）</span></div>
+        <div class="plan-row"><span class="pk">分批止盈</span><span class="pv pos">${p.takeProfit}</span></div>
+        <div class="plan-row"><span class="pk">动态高度</span><span class="pv">${p.height.text} · ${p.height.reg}</span></div>
+        <div class="plan-row"><span class="pk">风险提示</span><span class="pv warn">${p.risks}</span></div>
+      </div></div>
     </div>
   </details>`;
-  }).join('');
+  };
 
-  const themeCards = themes.map(t => {
-    const p = t.plan;
-    const open = p.actionable === 'buy' ? ' open' : '';
-    const decCls = p.actionable === 'buy' ? 'tb-buy' : p.actionable === 'hold' ? 'tb-hold' : 'tb-watch';
-    const decTxt = p.actionable === 'buy' ? (p.star >= 5 ? '可参与·无脑买' : '可参与') : p.actionable === 'hold' ? '持强不接力' : '观望';
-    const starMark = '★'.repeat(p.star) + '☆'.repeat(5 - p.star);
-    const volRows = p.vol.table.map(r => `<tr><td>${r[0]}</td><td class="${/出货/.test(r[1]) ? 'neg' : /洗盘|一致/.test(r[1]) ? 'pos' : 'neu'}">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
-    const backList = t.stocks.slice(1).map(s => {
-      const sb = s.secBoard;
-      const sbStar = sb && sb.isCandidate ? '<span class="sb-star">⭐2板候选</span>' : '';
-      return `<span class="tb-back" data-code="${s.code}">${s.name}${s.lbc > 1 ? `(${s.lbc})` : ''}${sbStar}</span>`;
-    }).join('') || '<span class="tb-back dim">无</span>';
-    const leaderBars = klines[t.stocks[0].code];
-    const leaderKline = leaderBars
-      ? `<div class="tb-kline"><div class="tb-kline-cap">龙头 ${t.leader} 近90交易日日K（红涨绿跌·含MACD）</div>${candleSVG(leaderBars)}</div>`
-      : `<div class="tb-kline"><div class="tb-kline-cap">龙头 ${t.leader} K线未取到［MISSING］</div></div>`;
-    return `
-  <details class="tb${open}">
-    <summary><span class="tb-name">${t.name}</span>
-      <span class="tb-stars" title="题材强度 ${p.star}/5 星">${starMark}</span>
-      <span class="tb-badge ${decCls}">${decTxt}</span>
-      <span class="tb-stat">${t.count}家 · ${yi(t.amount)}亿 · 最高${t.maxLbc}板 · 龙:${t.leader}</span></summary>
-    <div class="tb-body">
-      <div class="tb-grid">
-        <div class="tb-cell"><label>决策</label><b class="${decCls}">${p.decision}</b></div>
-        <div class="tb-cell"><label>买入区间</label><span>${p.buy}</span></div>
-        <div class="tb-cell"><label>止损点</label><span class="neg">${p.stop}</span></div>
-        <div class="tb-cell"><label>板块预计高度</label><span>${p.heightText}</span></div>
-      </div>
-      <div class="tb-sec"><b>预判走势</b><p>${p.trend}</p></div>
-      ${leaderKline}
-      <div class="tb-sec"><b>量能 / 换手（出货 vs 洗盘）</b>
-        <table class="tb-vol"><tr><th>盘中量价情形</th><th>性质</th><th>操作</th></tr>${volRows}</table>
-        <div class="tb-anchor">${p.vol.anchor}</div>
-      </div>
-      <div class="tb-sec"><b>后排跟进</b><p>${p.backRow}</p><div class="tb-backs">${backList}</div></div>
-      <div class="tb-sec"><b>持续性</b><p>${p.persist}</p></div>
-    </div>
-  </details>`;
-  }).join('');
+  const mainCard = ban ? '' : planCard(decision.main, false);
+  const backupCard = ban ? '' : planCard(decision.backup, true);
 
-  const sbSection = secBoardList.length ? `
-  <div class="sec-t">二板潜力榜 <em>首板→2板晋级候选 · 按评分降序 · 共 ${secBoardList.length} 只 · 展示 Top10 · 名称悬浮看K线+评分</em></div>
-  <div class="sb-wrap">
-    ${secBoardList.slice(0, 10).map(x => `
-    <div class="sb-row">
-      <span><span class="sb-name" data-code="${x.code}">${x.name}</span><span class="sb-theme">${x.theme}</span><span class="sb-score ${x.score >= 70 ? 'sg-s' : x.score >= 55 ? 'sg-b' : x.score >= 45 ? 'sg-w' : 'sg-g'}">${x.score}分</span></span>
-      <span class="sb-meta">涨停价 ${x.ztPrice ? f2(x.ztPrice) : '—'} 元 ｜ 上板 ${x.firstTime || '—'} ｜ 换手 ${x.turnoverRate ? x.turnoverRate.toFixed(1) + '%' : '—'} ｜ 封单 ${x.fund ? (x.fund / 1e8).toFixed(2) + '亿' : '—'}</span>
-      <span class="sb-warn">次日竞价预警：弱转强≥ <b class="pos">${x.warnPrice || '—'}</b> 元 ｜ 打板 <b>${x.boardPrice || '—'}</b> 元 ｜ 跌破 <b class="neg">${x.breakPrice || '—'}</b> 元即放弃</span>
-      <div class="sb-reason"><b>晋级2板理由：</b>${x.reason}</div>
-    </div>`).join('')}
-    ${secBoardList.length > 10 ? `<div class="sb-more">… 其余 ${secBoardList.length - 10} 只已纳入 data/leader_trade.csv（全部候选），可按需查看</div>` : ''}
+  // 板块强度排序榜（仅展示通过60分的题材，每条只标龙头一只）
+  const rankRows = (decision && !ban)
+    ? (decision.themeRank || []).map((s, i) => `<tr><td>${i + 1}</td><td><b>${s.t.name}</b></td><td>${s.st.score}</td><td>${s.lid.name}(${s.lid.lbc}板)</td><td>${s.lhbEval.have ? (s.lhbEval.score >= 0 ? '+' : '') + s.lhbEval.score : '无榜'}</td><td>${s.verify.pass ? '核验通过' : '存疑'}</td></tr>`).join('')
+    : '';
+  const rankBlock = rankRows
+    ? `<div class="sec-t">板块强度排序 <em>0-100量化 · 低于60分已过滤 · 每条主线仅保留唯一龙头</em></div>
+  <table class="rank-tb"><tr><th>#</th><th>主线</th><th>强度分</th><th>唯一龙头</th><th>席位</th><th>身份</th></tr>${rankRows}</table>`
+    : '';
+
+  const banBlock = ban ? `
+  <div class="ban-box">
+    <div class="ban-title">⛔ 当前退潮期，禁止高位龙头接力，空仓观望</div>
+    <div class="ban-reason">${c6.reason}</div>
+    <div class="ban-sub">情绪周期判定为【退潮】——本面板按规则不推送任何标的。等周期切换至「启动 / 发酵主升」且板块强度回升至60分以上，再重新生成早盘计划。</div>
   </div>` : '';
 
-  const ladderBlocks = ladder.map(g => `
-  <details class="blk">
-    <summary><span class="th-name">${g.lbc}板（${g.count}只）</span>
-      <span class="th-stat">${g.stocks.slice(0, 3).map(s => s.name).join('、')}${g.count > 3 ? '…' : ''}</span></summary>
-    <div class="th-body">
-      ${g.stocks.map(s => `<div class="th-row"><span class="th-s-name">${s.name}</span><span class="th-s-lbc">${s.lbc}板</span><span class="th-s-time">${s.firstTime}</span><span class="th-s-seal">${s.sealType || '—'}</span><span class="th-s-theme">${s.mainTheme}</span></div>`).join('')}
-    </div>
-  </details>`).join('');
+  const moodMini = `<div class="mood-mini">
+    <span>涨停 <b>${emotion.zt}</b></span><span>连板 <b>${emotion.lb}</b></span><span>最高 <b class="pos">${emotion.maxLbc}板</b></span>
+    <span>炸板 <b>${emotion.diverge}%</b></span><span>一字 <b>${emotion.oneRatio != null ? (emotion.oneRatio * 100).toFixed(0) + '%' : '—'}</b></span>
+    <span>退潮风险 <b class="${emotion.risk >= 55 ? 'neg' : ''}">${emotion.risk}</b></span>
+    <span>晋级率 <b>${emotion.jiezhi && emotion.jiezhi.jinjiRate != null ? emotion.jiezhi.jinjiRate + '%' : 'MISS'}</b></span>
+    <span>溢价 <b class="${emotion.jiezhi && emotion.jiezhi.premium < 0 ? 'neg' : 'pos'}">${emotion.jiezhi && emotion.jiezhi.premium != null ? emotion.jiezhi.premium + '%' : 'MISS'}</b></span>
+  </div>`;
 
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head>
@@ -206,220 +140,112 @@ function renderHTML(data) {
 <meta name="theme-color" content="#0e1117"/>
 <title>龙头战法 · 决策面板 ${tradeDate}</title>
 <style>
-:root{--bg:#0e1117;--panel:#161b22;--panel2:#1c2128;--line:#30363d;--text:#e6edf3;--muted:#8b949e;
---red:#f85149;--green:#3fb950;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;--teal:#39c5cf;}
+:root{--bg:#0e1117;--panel:#161b22;--panel2:#1c2128;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--red:#f85149;--green:#3fb950;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:12px;max-width:860px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-h1{font-size:19px;font-weight:700}
-h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
-.src{color:var(--muted);font-size:11px;text-align:right}
-.tab{font-size:11px;color:var(--muted);margin:8px 0;line-height:1.5}
-/* 情绪 */
-.mood{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-.mc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
-.mc b{display:block;font-size:22px;font-weight:700;color:var(--yellow)}
-.mc span{font-size:11px;color:var(--muted)}
-.mood-badge{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px}
-.mood-badge .mb{font-size:15px;font-weight:700;padding:3px 12px;border-radius:20px}
-.m-hot{background:rgba(248,81,73,.18);color:var(--red)} .m-warm{background:rgba(240,136,62,.18);color:var(--orange)}
-.m-up{background:rgba(63,185,80,.18);color:var(--green)} .m-flat{background:rgba(139,148,158,.18);color:var(--muted)}
-.m-down{background:rgba(210,153,34,.18);color:var(--yellow)} .m-cold{background:rgba(88,166,255,.18);color:var(--blue)}
-.mood-badge .md{font-size:12px;color:var(--muted)}
-/* 龙头卡 */
-.sec-t{font-size:13px;font-weight:700;color:var(--blue);margin:14px 2px 8px;display:flex;justify-content:space-between}
-.sec-t em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
-.lc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:9px;overflow:hidden}
-.lc summary{list-style:none;cursor:pointer;padding:11px 12px}
-.lc summary::-webkit-details-marker{display:none}
-.lc[open] summary{border-bottom:1px solid var(--line)}
-.lc-head{display:flex;justify-content:space-between;align-items:baseline}
-.lc-name{font-size:16px;font-weight:700} .lc-code{font-size:11px;color:var(--muted);margin-left:6px}
-.lc-lbc{font-size:15px;font-weight:700;color:var(--red)}
-.lc-badges{margin:5px 0;display:flex;flex-wrap:wrap;gap:4px}
-.badge{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(188,140,255,.16);color:var(--purple);border:1px solid rgba(188,140,255,.3)}
-.badge.dim{background:transparent;color:var(--muted);border-color:var(--line)}
-.badge.sg-s{background:rgba(63,185,80,.22);color:var(--green);border-color:rgba(63,185,80,.4)}
-.badge.sg-b{background:rgba(63,185,80,.14);color:var(--green);border-color:rgba(63,185,80,.3)}
-.badge.sg-w{background:rgba(210,153,34,.16);color:var(--yellow);border-color:rgba(210,153,34,.3)}
-.badge.sg-g{background:rgba(139,148,158,.16);color:var(--muted);border-color:var(--line)}
-.lc-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:4px 0}
-.lc-meta b{color:var(--text);font-weight:600}
-.lc-theme{font-size:12px;color:var(--teal);margin:2px 0 0}
-.lc-body{padding:10px 12px}
-.lc-dec{background:var(--panel2);border-radius:8px;padding:7px 9px;font-size:12px;display:flex;gap:8px;align-items:flex-start;margin-top:8px}
-.lc-dec-tag{flex:none;font-weight:700;padding:1px 7px;border-radius:5px;font-size:12px}
-.lc-dec-reason{color:var(--muted);line-height:1.5}
-.lv-buy .lc-dec-tag{background:rgba(63,185,80,.2);color:var(--green)}
-.lv-hold .lc-dec-tag{background:rgba(139,148,158,.2);color:var(--muted)}
-.lv-reduce .lc-dec-tag{background:rgba(248,81,73,.2);color:var(--red)}
-.lv-watch .lc-dec-tag{background:rgba(210,153,34,.2);color:var(--yellow)}
-/* 买卖点数字卡 */
-.num-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}
-.num-cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
-.num-cell label{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
-.num-cell b{display:block;font-size:16px;font-weight:700;color:var(--text)}
-.num-cell .neg{color:var(--red)} .num-cell .pos{color:var(--green)}
-/* 买卖点分析 */
-.op-sec{margin-top:10px;font-size:12px}
-.op-sec>b{display:block;color:var(--blue);font-size:12px;margin-bottom:4px}
-.op-sec p{color:var(--muted);line-height:1.6;margin:0}
-.op-row{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:baseline}
-.op-row:last-child{border-bottom:none}
-.op-k{flex:none;width:56px;color:var(--muted);font-size:11px}
-.op-v{flex:1;color:var(--text);line-height:1.6}
-.op-v.neg{color:var(--red)} .op-v.pos{color:var(--green)}
-/* 分数阈值 */
-.st-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.st-cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
-.st-cell b{display:block;font-size:14px;margin-bottom:2px}
-.st-cell span{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;margin-right:6px}
-.st-s b{color:var(--green)} .st-s span{background:rgba(63,185,80,.2);color:var(--green)}
-.st-b b{color:var(--green)} .st-b span{background:rgba(63,185,80,.14);color:var(--green)}
-.st-w b{color:var(--yellow)} .st-w span{background:rgba(210,153,34,.2);color:var(--yellow)}
-.st-g b{color:var(--muted)} .st-g span{background:rgba(139,148,158,.2);color:var(--muted)}
-/* 折叠 */
-.blk{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:7px;overflow:hidden}
-.blk summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;justify-content:flex-start;align-items:center;gap:8px;text-align:left}
-.blk summary::-webkit-details-marker{display:none}
-.blk summary::before{content:"▸";color:var(--muted);margin-right:6px}
-.blk[open] summary::before{content:"▾"}
-.th-name{font-weight:700;font-size:14px;text-align:left} .th-stat{font-size:11px;color:var(--muted);text-align:right;margin-left:auto}
-.th-body{padding:0 12px 8px;border-top:1px solid var(--line)}
-.th-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}
-.th-row:last-child{border-bottom:none}
-.th-s-name{flex:1;font-weight:600} .th-s-lbc{color:var(--red);width:34px;text-align:right}
-.th-s-time{color:var(--muted);width:52px;text-align:right} .th-s-seal{color:var(--teal);width:48px;text-align:right}
-.th-s-theme{color:var(--blue);width:64px;text-align:right;font-size:11px}
-.note{background:var(--panel2);border-left:3px solid var(--yellow);border-radius:6px;padding:9px 12px;font-size:12px;color:var(--muted);margin-top:14px;line-height:1.7}
-.note b{color:var(--text)}
-/* 题材主线决策榜 */
-.tb{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:9px;overflow:hidden}
-.tb summary{list-style:none;cursor:pointer;padding:11px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.tb summary::-webkit-details-marker{display:none}
-.tb summary::before{content:"▸";color:var(--muted);margin-right:4px}
-.tb[open] summary::before{content:"▾"}
-.tb[open] summary{border-bottom:1px solid var(--line)}
-.tb-name{font-size:15px;font-weight:700;color:var(--text)}
-.tb-badge{flex:none;font-size:11px;font-weight:700;padding:2px 9px;border-radius:6px}
-.tb-buy{background:rgba(63,185,80,.2);color:var(--green)}
-.tb-hold{background:rgba(139,148,158,.2);color:var(--muted)}
-.tb-watch{background:rgba(210,153,34,.2);color:var(--yellow)}
-.tb-stars{flex:none;font-size:13px;color:#f5c542;letter-spacing:1px}.tb-stat{font-size:11px;color:var(--muted);margin-left:auto;text-align:right}
-.tb-body{padding:10px 12px}
-.tb-cell{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:baseline}
-.tb-cell label{flex:none;width:68px;color:var(--muted);font-size:11px}
-.tb-cell b{font-size:13px}
-.tb-cell span{flex:1;color:var(--text);line-height:1.5}
-.tb-sec{margin-top:10px;font-size:12px}
-.tb-sec>b{display:block;color:var(--blue);font-size:12px;margin-bottom:4px}
-.tb-sec p{color:var(--muted);line-height:1.6;margin:0}
-.tb-vol{width:100%;border-collapse:collapse;margin:4px 0;font-size:11px}
-.tb-vol th,.tb-vol td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
-.tb-vol th{background:var(--panel2);color:var(--muted);font-weight:600}
-.tb-vol .pos{color:var(--green)} .tb-vol .neg{color:var(--red)} .tb-vol .neu{color:var(--muted)}
-.tb-anchor{font-size:11px;color:var(--teal);margin-top:4px}
-.tb-backs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.tb-back{font-size:11px;padding:1px 7px;border-radius:5px;background:rgba(88,166,255,.12);color:var(--blue);border:1px solid rgba(88,166,255,.25)}
-.tb-back.dim{background:transparent;color:var(--muted);border-color:var(--line)}
-footer{text-align:center;color:var(--muted);font-size:11px;margin:16px 0 6px}
-#topbar{position:sticky;top:0;z-index:50;background:var(--bg);display:flex;align-items:center;gap:10px;padding:8px 2px;margin-bottom:6px;border-bottom:1px solid var(--line)}
-#refreshBtn{background:var(--blue);color:#0e1117;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
-#refreshBtn:disabled{opacity:.6;cursor:default}
+body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:12px;max-width:820px;margin:0 auto}
+#topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+#refreshBtn{background:#21262d;color:var(--blue);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer}
+#refreshBtn:disabled{opacity:.6}
 #refreshInfo{font-size:11px;color:var(--muted)}
-/* K线 */
-.tb-kline{margin-top:8px}
-.tb-kline-cap{font-size:11px;color:var(--muted);margin-bottom:4px}
-.candle-svg{width:100%;height:auto;display:block;background:var(--panel2);border-radius:8px;border:1px solid var(--line)}
-.tb-back{position:relative;cursor:help}
-.tb-back.dim{cursor:default}
-.sb-star{margin-left:3px;font-size:10px;color:var(--orange)}
-/* 二板潜力榜 */
-.sb-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:9px;padding:10px 12px}
-.sb-row{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
-.sb-row:last-child{border-bottom:none}
-.sb-name{font-weight:700;color:var(--text);cursor:help}
-.sb-theme{color:var(--blue);margin:0 6px;font-size:11px}
-.sb-meta{color:var(--muted);display:block;margin:3px 0}
-.sb-warn{display:block;margin:3px 0;font-size:12px;color:var(--muted)}
-.sb-warn b{font-size:13px}
-.sb-warn .pos{color:var(--green)} .sb-warn .neg{color:var(--red)}
-.sb-more{color:var(--muted);font-size:11px;margin-top:6px;text-align:center}
-.sb-score{font-weight:700;padding:1px 8px;border-radius:6px;font-size:12px}
-.sb-reason{color:var(--muted);line-height:1.6;margin-top:3px}
-/* 悬浮K线popover */
-.kl-pop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;width:320px;max-width:92vw;box-shadow:0 10px 36px rgba(0,0,0,.55);display:none}
-.kl-pop .candle-svg{width:300px;max-width:88vw;height:auto}
-.kl-miss{font-size:12px;color:var(--red);padding:8px}
-.kl-sb{margin-top:6px;font-size:12px}
-.kl-sb b{color:var(--orange)}
-.kl-sb-reason{color:var(--muted);line-height:1.6}
+header{margin-bottom:10px}
+h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+.src{color:var(--muted);font-size:11px;margin-top:3px}
+.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}
+/* 情绪周期徽章 */
+.cyc-wrap{margin:12px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.cyc-wrap .lab{font-size:11px;color:var(--muted);margin-bottom:6px}
+.cyc-badge{display:inline-block;font-size:22px;font-weight:800;padding:5px 18px;border-radius:24px;letter-spacing:1px}
+.cyc-up{background:rgba(248,81,73,.18);color:var(--red);border:1px solid rgba(248,81,73,.4)}
+.cyc-start{background:rgba(240,136,62,.18);color:var(--orange);border:1px solid rgba(240,136,62,.4)}
+.cyc-good{background:rgba(88,166,255,.16);color:var(--blue);border:1px solid rgba(88,166,255,.4)}
+.cyc-bad{background:rgba(210,153,34,.18);color:var(--yellow);border:1px solid rgba(210,153,34,.4)}
+.cyc-tide{background:rgba(63,185,80,.18);color:var(--green);border:1px solid rgba(63,185,80,.4)}
+.cyc-cold{background:rgba(139,148,158,.18);color:var(--muted);border:1px solid var(--line)}
+.cyc-reason{font-size:12px;color:#c9d1d9;margin-top:8px}
+.mood-mini{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11px;color:var(--muted)}
+.mood-mini b{color:var(--text);font-size:12px}
+.sec-t{font-size:13px;font-weight:700;color:var(--blue);margin:16px 2px 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sec-t em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
+/* 退潮空仓 */
+.ban-box{margin:16px 0;padding:22px 18px;border:2px solid var(--green);border-radius:14px;background:rgba(63,185,80,.08);text-align:center}
+.ban-title{font-size:19px;font-weight:800;color:var(--green);line-height:1.5}
+.ban-reason{font-size:13px;color:#c9d1d9;margin-top:12px}
+.ban-sub{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+/* 板块强度排序 */
+.rank-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
+.rank-tb th,.rank-tb td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.rank-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
+.rank-tb td:nth-child(2){text-align:left}
+/* 计划卡 */
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.pc-bk{border-style:dashed}
+.pc summary{list-style:none;cursor:pointer;padding:12px}
+.pc summary::-webkit-details-marker{display:none}
+.pc[open] summary{border-bottom:1px solid var(--line)}
+.pc-head{display:flex;justify-content:space-between;align-items:baseline}
+.pc-title{font-size:13px;color:var(--muted)}
+.pc-name{font-size:17px;font-weight:800;color:var(--text);margin-left:6px}
+.pc-code{font-size:11px;color:var(--muted);margin-left:5px}
+.pc-lbc{font-size:16px;font-weight:800;color:var(--red)}
+.pc-sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(188,140,255,.14);color:var(--purple);border:1px solid rgba(188,140,255,.28)}
+.badge.stbadge{background:rgba(88,166,255,.14);color:var(--blue);border-color:rgba(88,166,255,.3)}
+.badge.cycbadge{font-weight:700}
+.pc-body{padding:12px}
+.pc-kline{margin-bottom:12px}
+.pc-kcap{font-size:11px;color:var(--muted);margin-bottom:4px}
+.candle-svg{width:100%;height:auto;display:block;border-radius:6px;background:#0d1117}
+.mod{margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.mod:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.mod-k{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.mod-v{font-size:13px;color:#c9d1d9;line-height:1.7}
+.st-tb{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
+.st-tb th,.st-tb td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.st-tb th{color:var(--muted);font-weight:500}
+.lhb-tags{display:flex;flex-wrap:wrap;gap:5px}
+.lhb-tag{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(139,148,158,.12);border:1px solid var(--line)}
+.lhb-tag.pos{color:var(--red);border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
+.lhb-tag.neg{color:var(--green);border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
+.lhb-score{font-size:11px;color:var(--muted);margin-top:6px}
+.plan-mod .mod-v{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.plan-row{display:flex;gap:8px;margin-bottom:5px;font-size:12px}
+.plan-row:last-child{margin-bottom:0}
+.pk{flex:0 0 78px;color:var(--muted)}
+.pv{flex:1;line-height:1.6}
+.note{font-size:11px;color:var(--muted);line-height:1.7;margin:14px 2px}
+footer{font-size:10px;color:var(--muted);text-align:center;margin-top:16px}
+.kl-pop{display:none;position:fixed;z-index:99;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:8px;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.kl-miss{color:var(--muted);font-size:12px}
 </style></head>
 <body>
 <div id="topbar"><button id="refreshBtn" type="button">🔄 刷新数据</button><span id="refreshInfo">数据口径：${phase} · 生成于 ${genTime}</span></div>
 <header>
   <h1>龙头战法 · 决策面板<small>${tradeDate}</small></h1>
-  <div class="src">数据源：东财push2ex + 同花顺dataapi<br/>${downNote || '真实公开接口 · 取不到留空'}<br/>数据口径：<b style="color:var(--yellow)">${phase}</b> · 生成于 ${genTime}${phase === '盘前竞价' ? '<br/>⚠️ 盘前仅竞价封板样本，样本偏小、非完整盘面，盘后 15:30 更新为准' : ''}</div>
+  <div class="src">流程：情绪周期 → 板块强度 → 龙头核验 → 龙虎榜 → 早盘计划｜龙虎榜取上一交易日榜单｜${downNote || '真实公开接口'}</div>
 </header>
-<div class="tab">本面板从当日真实涨停池识别「题材主线 → 龙头定位 → 决策评级」。题材主线决策榜置顶：每条主线给出<b>买入区间 / 止损点 / 预判走势 / 量能出货洗盘操作 / 后排跟进 / 持续性 / 板块预计高度</b>（买入止损为涨停价折算的绝对元价）。龙头分 = 空间高度35% + 封单15% + 上板时间10% + 题材地位20% + 换手健康10% + 市值适配10%。仅主板，缺失项标注［MISSING］。</div>
 
-<div class="mood">
-  <div class="mc"><b>${emotion.zt}</b><span>涨停家数</span></div>
-  <div class="mc"><b>${emotion.lb}</b><span>连板家数</span></div>
-  <div class="mc"><b style="color:#f85149">${emotion.maxLbc}</b><span>最高连板</span></div>
-  <div class="mc"><b style="color:${emotion.down == null ? '#8b949e' : (emotion.down > emotion.zt * 0.5 ? '#f85149' : '#c9d1d9')}">${emotion.down == null ? 'MISS' : emotion.down}</b><span>跌停家数</span></div>
-  <div class="mc"><b style="color:${emotion.sealRate < 50 ? '#f85149' : '#3fb950'}">${emotion.sealRate}%</b><span>封板率</span></div>
-  <div class="mc"><b style="color:${emotion.oneRatio >= 0.4 ? '#f85149' : '#c9d1d9'}">${emotion.oneRatio != null ? (emotion.oneRatio * 100).toFixed(0) + '%' : '—'}</b><span>一字占比</span></div>
-  <div class="mc"><b style="color:${emotion.risk >= 55 ? '#f85149' : (emotion.risk >= 40 ? '#d29922' : '#3fb950')}">${emotion.risk}</b><span>退潮风险</span></div>
-  <div class="mc"><b style="color:${emotion.zddb != null ? (emotion.zddb < 1.5 ? '#f85149' : '#c9d1d9') : '#8b949e'}">${emotion.zddb != null ? emotion.zddb : 'MISS'}</b><span>涨跌停比</span></div>
-  <div class="mood-badge"><span class="mb ${moodCls[emotion.mood] || 'm-flat'}">${emotion.mood}</span><span class="md">${emotion.moodDesc} ｜ 周期：${emotion.cycle ? emotion.cycle.phase : '—'} ｜ ${emotion.note}</span></div>
+<div class="cyc-wrap">
+  <div class="lab">① 市场情绪周期判定（6分类）</div>
+  <span class="cyc-badge ${cycClsUsed}">${c6.phase}</span>
+  <div class="cyc-reason">${c6.reason}</div>
+  ${moodMini}
 </div>
 
-<div style="margin:14px 0;padding:14px 16px;border:1px solid #30363d;border-left:4px solid #58a6ff;border-radius:10px;background:#0d1117">
-  <div style="font-size:14px;font-weight:500;color:#e6edf3;margin-bottom:8px">今日总策略 <span style="font-size:12px;color:#58a6ff;font-weight:400">${emotion.mood} · 退潮风险 ${emotion.risk}/100</span></div>
-  <div style="font-size:13px;line-height:1.9;color:#c9d1d9">${strategyText(emotion)}</div>
-</div>
+${banBlock}
+${rankBlock}
 
-<div class="sec-t">题材主线决策榜 <em>可参与优先 · 按星级/强度排序 · 五星无脑买</em></div>
-${themeCards || '<div class="note">无有效题材聚类</div>'}
-
-${sbSection}
-
-<div class="sec-t">连板梯队 <em>按高度排序 · 点击展开</em></div>
-${ladderBlocks || '<div class="note">无连板数据</div>'}
-
-<div class="sec-t">龙头分排行 <em>全部涨停 · 按龙头分降序 · 点击展开买卖点分析</em></div>
-
-<details class="blk">
-  <summary><span class="th-name">龙头分评分规则</span><span class="th-stat">6 项加权 · 满分 100</span></summary>
-  <div class="th-body">
-    <table class="tb-vol"><tr><th>维度</th><th>说明</th></tr>${scoreRuleHTML}</table>
-  </div>
-</details>
-
-<details class="blk" open>
-  <summary><span class="th-name">分数阈值 · 操作建议</span><span class="th-stat">按分数定仓位</span></summary>
-  <div class="th-body" style="padding-top:8px">
-    ${scoreThresholdHTML}
-  </div>
-</details>
-
-${leaderCards}
+${mainCard}
+${backupCard}
 
 <div class="note">
-<b>策略注意点 · 量能定买卖（出货 vs 洗盘）：</b><br/>
-① <b>缩量封板</b>（换手&lt;5% 且不开板）= 持筹锁仓，强势不卖；未上车者不追缩量加速，等分歧。<br/>
-② <b>缩量开板→快速回封</b> = 洗盘，回封即低吸买点，可打回封。<br/>
-③ <b>放量不回封</b>（换手&gt;15%，尤其&gt;20%）= 出货 / 派发，减仓离场，不接飞刀。<br/>
-④ <b>放量后回封</b>（充分换手再封死）= 分歧转一致，龙头质量提升，可打回封确认。<br/>
-⑤ 龙头买点只在「启动确认（2-3板打板 / 竞价弱转强）」与「分歧换手回封（高位爆量后回封低吸）」；加速一字是持筹者盛宴。止损统一设涨停价-3%~-7%，破位即走。<br/>
-⑥ 仅主板（沪60 / 深00），已剔除 300/688/8/4/92；一字龙 / 空间龙爆量开板回封无力即见顶。本面板为短线情绪与龙头定位参考，不构成投资建议；数据来自真实公开接口，缺失项标注［MISSING］。<br/>
-⑦ <b>K线</b>：龙头日K（常显）与后排/二板候选悬浮K线均来自新浪日K（近90交易日，红涨绿跌），底部附 MACD(12,26,9) 副图——DIF 上穿 DEA 金叉、柱由绿转红为做多信号；DIF 下穿 DEA 死叉、柱由红转绿为派发信号；顶背离（价升 MACD 不升）警惕见顶。接口未取到标［MISSING］。二板潜力榜按「题材热度+上板时间+换手健康+市值适配+封单」综合打分，仅作晋级概率参考，非承诺。
+<b>决策规则：</b>同一主线只输出唯一龙头，多主线按板块强度（0-100）排序；强度低于60分过滤。退潮周期空仓不推标的。<br/>
+<b>严格顺序：</b>①情绪周期 → ②板块强度打分 → ③龙头身份核验（带动性/启动先后/换手）→ ④龙虎榜筹码&席位（合力加分、出货/一日游扣分、拉萨量化标记；无榜标注以分时量价为准）→ ⑤早盘交易计划。<br/>
+<b>4模式买点：</b>弱转强低吸 / 换手确认打板 / 龙回头低吸 / 破局首板试错；止损优先结构止损（分时承接、5/10日线、板块共振）+ 最大允许亏损；达预期高度兑现提醒，异动监管压力已标注。<br/>
+数据源真实公开接口，龙虎榜为上一交易日盘后数据（早盘尚无当日榜），取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线情绪与龙头定位参考，不构成投资建议。
 </div>
-<footer>龙头战法决策面板 · 自包含离线版 · 生成于 ${new Date().toISOString().slice(0, 19).replace('T', ' ')}</footer>
+<footer>龙头战法 · 精简决策版 · 生成于 ${new Date().toISOString().slice(0, 19).replace('T', ' ')}</footer>
 <script>
 window.KL = ${JSON.stringify(klines)};
-window.SB = ${JSON.stringify(sbMap)};
 function renderKline(bars){
   if(!bars||!bars.length) return '';
   var n=bars.length, W=n*8, H=280, padB=6;
@@ -459,27 +285,6 @@ function renderKline(bars){
   parts.push('<text x="2" y="'+(mBot-4)+'" fill="#8b949e" font-size="9">MACD(12,26,9) 柱红涨/绿跌 · DIF蓝 DEA黄</text>');
   return '<svg class="candle-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">'+parts.join('')+'</svg>';
 }
-(function(){
-  var pop=document.createElement('div'); pop.id='klpop'; pop.className='kl-pop'; document.body.appendChild(pop);
-  var cur=null;
-  function show(el){
-    var code=el.getAttribute('data-code'); if(!code) return;
-    var bars=window.KL[code], sb=window.SB[code], h='';
-    if(!bars||!bars.length){ h='<div class="kl-miss">K线未取到［MISSING］</div>'; }
-    else { h=renderKline(bars); }
-    if(sb){ h+='<div class="kl-sb"><b>'+(sb.isCandidate?'⭐2板候选 · ':'')+'评分 '+sb.score+'</b><div class="kl-sb-reason">'+sb.reason+'</div></div>'; }
-    pop.innerHTML=h; pop.style.display='block';
-    var r=el.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight, left=r.left, top=r.bottom+6;
-    if(left+pw>window.innerWidth-8) left=window.innerWidth-pw-8;
-    if(top+ph>window.innerHeight-8) top=r.top-ph-6;
-    pop.style.left=Math.max(8,left)+'px'; pop.style.top=Math.max(8,top)+'px'; cur=el;
-  }
-  function hide(){ pop.style.display='none'; cur=null; }
-  document.addEventListener('mouseover',function(e){ var el=e.target.closest?e.target.closest('[data-code]'):null; if(el) show(el); });
-  document.addEventListener('mouseout',function(e){ var el=e.target.closest?e.target.closest('[data-code]'):null; var to=e.relatedTarget; if(el && !(to&&to.closest&&to.closest('[data-code]'))) hide(); });
-  document.addEventListener('click',function(e){ var el=e.target.closest?e.target.closest('[data-code]'):null; if(el){ if(cur===el) hide(); else show(el); } else hide(); });
-  window.addEventListener('scroll',hide);
-})();
 </script>
 <script src="./leader_engine.js"></script>
 </body></html>`;
@@ -967,6 +772,217 @@ var stockPlan = function stockPlan(r, ctx) {
     volAnchor: `本股参考：涨停价 ${P ? f2(P) : '—'} 元、换手 ${turn ? turn.toFixed(1) : '—'}%、炸板 ${zbc} 次、封板方式 ${r.sealType || '—'}`
   };
 };
+var detectCycle6 = function detectCycle6(history, emoBase) {
+  const days = (history && history.days || []).slice(-6);
+  const last = days[days.length - 1] || {};
+  const prev = days[days.length - 2] || {};
+  const zt = emoBase.zt || 0, maxLbc = emoBase.maxLbc || 0, diverge = emoBase.diverge || 0;
+  const jz = emoBase.jiezhi || {}, jinji = jz.jinjiRate, premium = jz.premium;
+  const zddb = emoBase.zddb, down = emoBase.down;
+  const drop = prev.maxLbc ? (prev.maxLbc - maxLbc) : 0;   // 高度回落幅度
+  const trendUp = days.length >= 3 && days[days.length - 3].maxLbc <= maxLbc && maxLbc >= 3;
+  let phase, reason, riskLevel;
+  // 退潮（需赚钱效应实质恶化，避免仅凭高度回落误判）：
+  //   a) 高度断层 drop>=2 且 连板晋级率<30%（高标断板+接力失效）
+  //   b) 晋级率<25% 且 溢价转负（接力双杀）
+  //   c) 跌停多于涨停（跌停潮）
+  const heightBreak = drop >= 2 && jinji != null && jinji < 30;
+  const doubleKill = jinji != null && jinji < 25 && premium != null && premium < 0;
+  const downTide = zddb != null && zddb < 1 && down > zt;
+  if (heightBreak || doubleKill || downTide) {
+    phase = '退潮'; riskLevel = 'high';
+    const rsn = [];
+    if (heightBreak) rsn.push('空间高度自 ' + (prev.maxLbc || '—') + ' 板降至 ' + maxLbc + ' 板');
+    if (jinji != null && jinji < 30) rsn.push('昨日连板晋级率 ' + jinji + '%');
+    if (premium != null && premium < 0) rsn.push('昨日涨停溢价 ' + premium + '% 转负');
+    if (downTide) rsn.push('跌停 ' + down + ' 家多于涨停 ' + zt + ' 家');
+    reason = rsn.join('、') + '，赚钱效应崩塌';
+  } else if (maxLbc <= 2 && zt < 25) {
+    phase = '冰点'; riskLevel = 'mid'; reason = '涨停仅 ' + zt + ' 家、最高 ' + maxLbc + ' 板，情绪极致压缩，等新周期启动';
+  } else if (diverge >= 55 && ((jinji != null && jinji < 40) || (premium != null && premium < 0))) {
+    phase = '恶性分歧'; riskLevel = 'high'; reason = '炸板率 ' + diverge + '% 高位分歧，接力' + (jinji != null ? '晋级率' + jinji + '%' : '溢价转负') + '，分歧转弱';
+  } else if (diverge >= 30 && ((jinji != null && jinji >= 40) || (premium != null && premium >= 1))) {
+    phase = '良性分歧'; riskLevel = 'mid'; reason = '炸板率 ' + diverge + '% 有分歧，但' + (jinji != null ? '晋级率' + jinji + '%' : '溢价' + premium + '%') + '承接尚可，分歧中前排换手';
+  } else if (maxLbc >= 4 && trendUp && (jinji == null || jinji >= 40)) {
+    phase = '发酵主升'; riskLevel = 'low'; reason = '最高 ' + maxLbc + ' 板且高度延续，晋级' + (jinji != null ? jinji + '%' : '尚强') + '，题材发酵主升';
+  } else if (prev.maxLbc && prev.maxLbc <= 2 && maxLbc >= 3) {
+    phase = '启动'; riskLevel = 'low'; reason = '空间高度自 ' + prev.maxLbc + ' 板回升至 ' + maxLbc + ' 板，新周期启动试错';
+  } else {
+    phase = diverge >= 45 ? '恶性分歧' : '良性分歧'; riskLevel = 'mid';
+    reason = '结构分化（炸板 ' + diverge + '%、最高 ' + maxLbc + ' 板），按' + phase + '对待';
+  }
+  const ban = phase === '退潮';
+  return { phase, riskLevel, reason, ban, trend: days, drop };
+};
+var themeStrength = function themeStrength(t, ctx) {
+  const parts = [];
+  // 家数/宽度 25：题材涨停家数
+  const w = t.count >= 8 ? 25 : t.count >= 6 ? 22 : t.count >= 4 ? 18 : t.count >= 3 ? 14 : t.count >= 2 ? 10 : 5;
+  parts.push(['涨停家数', w, 25, t.count + ' 家']);
+  // 连板高度 25：题材内最高板
+  const h = t.maxLbc >= 6 ? 25 : t.maxLbc >= 5 ? 22 : t.maxLbc >= 4 ? 18 : t.maxLbc >= 3 ? 14 : t.maxLbc >= 2 ? 9 : 4;
+  parts.push(['连板高度', h, 25, '最高 ' + t.maxLbc + ' 板']);
+  // 资金体量 20：题材成交额
+  const a = t.amount >= 30e8 ? 20 : t.amount >= 15e8 ? 17 : t.amount >= 8e8 ? 13 : t.amount >= 3e8 ? 9 : 4;
+  parts.push(['资金体量', a, 20, yi(t.amount) + ' 亿']);
+  // 梯队结构 15：有 2 板以上中军加分，一字虚胖扣分
+  const lid = t.stocks[0] || {};
+  const mid = t.stocks.filter(s => s.lbc >= 2 && s !== lid).length;
+  const oneRatio = t.count ? (t.stocks.filter(s => s.isOne).length / t.count) : 0;
+  let s = mid >= 3 ? 15 : mid >= 2 ? 12 : mid >= 1 ? 9 : 4;
+  if (oneRatio >= 0.5) s -= 5; else if (oneRatio >= 0.35) s -= 2;
+  s = Math.max(0, s);
+  parts.push(['梯队结构', s, 15, '中军 ' + mid + ' 家 · 一字占比 ' + Math.round(oneRatio * 100) + '%']);
+  // 持续性 15：该题材昨日是否出现（跨日延续）
+  const prevThemes = (ctx && ctx.prevThemes) || {};
+  const cont = prevThemes[t.name] ? 15 : (t.count >= 4 ? 9 : 5);
+  parts.push(['题材持续性', cont, 15, prevThemes[t.name] ? '昨日延续' : (t.count >= 4 ? '今日新增·宽度足' : '今日新增')]);
+  const score = Math.min(100, parts.reduce((sum, p) => sum + p[1], 0));
+  return { score, parts, oneRatio, pass: score >= 60 };
+};
+var verifyLeader = function verifyLeader(leader, t) {
+  const notes = [];
+  const same = t.stocks || [];
+  // 带动性：题材家数 + 是否最高板（领涨）
+  const leadHigh = leader.lbc === t.maxLbc;
+  const drive = t.count >= 3 && leadHigh ? '强' : (t.count >= 2 && leadHigh ? '中' : '弱');
+  notes.push('带动性 ' + drive + '（题材 ' + t.count + ' 家，' + (leadHigh ? '最高板领涨' : '非最高板') + '）');
+  // 启动先后：上板时间最早
+  const earliest = same.slice().sort((a, b) => (a.firstTime || '99:99') < (b.firstTime || '99:99') ? -1 : 1)[0];
+  const first = earliest === leader;
+  notes.push('启动' + (first ? '最早' : '非最早') + '（' + (leader.firstTime || '—') + '）');
+  // 换手：非一字 + 换手健康区间
+  const isOne = /一字/.test(leader.sealType) || leader.isOne;
+  const turn = leader.turnoverRate || 0;
+  const hth = isOne ? '一字无换手' : (turn >= 5 && turn <= 20 ? '换手健康 ' + turn.toFixed(1) + '%' : '换手 ' + turn.toFixed(1) + '%');
+  notes.push(hth);
+  const ok = drive !== '弱' && (first || leadHigh) && !isOne;
+  return { pass: ok, drive, first, isOne, notes: notes.join('；') };
+};
+var evalLHB = function evalLHB(lhb, seats) {
+  if (!lhb || !lhb.tradeId) return { have: false, score: 0, tags: [], text: '暂无龙虎榜，以分时承接、量价为准' };
+  const tags = []; let score = 0;
+  const net = lhb.net || 0;
+  if (net > 0) { score += 10; tags.push('龙虎榜净买入 ' + yi(net) + ' 亿（合力）'); }
+  else { score -= 12; tags.push('龙虎榜净卖出 ' + yi(Math.abs(net)) + ' 亿（出货）'); }
+  if (seats && seats.buy && seats.buy.length) {
+    const buy = seats.buy, sell = seats.sell || [];
+    const buyNet = buy.reduce((a, x) => a + (x.net || 0), 0);
+    const selNet = sell.reduce((a, x) => a + (x.net || 0), 0);
+    if (buyNet > 0 && buyNet > Math.abs(selNet) * 0.6) { score += 8; tags.push('买方席位合力 ' + yi(buyNet) + ' 亿'); }
+    const lasaBuy = buy.filter(x => /拉萨/.test(x.name || '')).length;
+    const lasaSell = sell.filter(x => /拉萨/.test(x.name || '')).length;
+    if (lasaBuy || lasaSell) {
+      score -= 10; tags.push('拉萨量化席位' + (lasaBuy ? '买' + lasaBuy : '') + (lasaSell ? '卖' + lasaSell : '') + '（不稳定资金）');
+    }
+    // 一日游：买卖席位名称高度重叠 或 席位 3 日成功率低
+    const buyNames = buy.map(x => x.name);
+    const overlap = sell.filter(x => buyNames.indexOf(x.name) >= 0).length;
+    const lowRise = buy.filter(x => x.rise3 != null && x.rise3 < 25).length;
+    if (overlap >= 2 || lowRise >= 3) { score -= 8; tags.push('一日游席位特征（买卖重叠' + overlap + ' / 低成功率' + lowRise + '）'); }
+    if (buyNet > 0 && overlap === 0 && !lasaBuy) { score += 4; tags.push('席位结构干净'); }
+  }
+  score = Math.max(-30, Math.min(25, score));
+  const text = tags.join('；');
+  return { have: true, score, tags, text, net };
+};
+var heightExpect = function heightExpect(L, t, ctx) {
+  const maxLbc = (ctx && ctx.maxLbc) || L;
+  const room = t.count >= 6 ? 2 : (t.count >= 4 ? 1 : 0);
+  const target = Math.min(L + room + 1, maxLbc + 1);
+  let reg = '', cash = '';
+  if (target >= 7) { reg = '⚠️ ' + target + ' 板进入异动监管重点区，随时可能特停/窗口指导'; cash = '临近监管红线，冲高即兑现，不恋战'; }
+  else if (target >= 5) { reg = '⚠️ ' + target + ' 板关注异动公告与监管问询'; cash = '达到 ' + target + ' 板先减半，剩余看承接'; }
+  else { reg = target + ' 板以下监管压力可控'; cash = '达到 ' + target + ' 板（次日再板）兑现大半'; }
+  return { target, reg, cash, text: '动态高度 ' + L + ' 板 → 目标 ' + target + ' 板' };
+};
+var makePlan = function makePlan(leader, t, cycle6, lhbEval, ctx) {
+  const P = leader.ztPrice || 0, L = leader.lbc;
+  const isOne = /一字/.test(leader.sealType) || leader.isOne;
+  const turn = leader.turnoverRate || 0;
+  const isBan = cycle6.ban;
+  // 判定交易模式：弱转强低吸 / 换手确认打板 / 龙回头低吸 / 破局首板试错
+  let mode, modeName, trigger, entryLow, entryHigh, stopStruct, maxLoss, stops = [];
+  if (isBan) {
+    mode = 'ban'; modeName = '退潮禁买'; trigger = '退潮周期，禁止高位龙头接力，空仓观望';
+  } else if (isOne) {
+    mode = 'hold'; modeName = '一字无介入点'; trigger = '一字加速无换手，未持筹者不接；持筹者破板即走';
+  } else if (L === 1) {
+    mode = 'first'; modeName = '破局首板试错';
+    trigger = '竞价高开 3%+ 且竞价量能放大、题材有联动 → 开盘试仓；低开或平开无量为弱，放弃';
+    entryLow = P ? P * 0.98 : 0; entryHigh = P ? P * 1.02 : 0; maxLoss = 0.08;
+  } else if (L >= 3 && turn >= 8) {
+    mode = 'ruan'; modeName = '弱转强低吸';
+    trigger = '昨分歧/烂板，今竞价高开超预期（+3%以上）且承接强 → 分时回踩均价线低吸';
+    entryLow = P ? P * 0.96 : 0; entryHigh = P ? P * 0.99 : 0; maxLoss = 0.06;
+  } else if (L >= 2 && turn >= 3) {
+    mode = 'board'; modeName = '换手确认打板';
+    trigger = '换手充分后放量回封 → 打回封确认；或竞价弱转强高开直接打板';
+    entryLow = P ? P * 0.97 : 0; entryHigh = P ? P * 1.00 : 0; maxLoss = 0.07;
+  } else {
+    mode = 'back'; modeName = '龙回头低吸';
+    trigger = '龙头调整后回踩 5 日/10 日线缩量企稳 → 低吸博反包';
+    entryLow = P ? P * 0.93 : 0; entryHigh = P ? P * 0.97 : 0; maxLoss = 0.06;
+  }
+  // 结构止损（优先）+ 最大允许亏损
+  const ma5 = leader.ma5 || 0, ma10 = leader.ma10 || 0;
+  if (ma5) stops.push('跌破 5 日线 ' + f2(ma5));
+  if (ma10) stops.push('跌破 10 日线 ' + f2(ma10));
+  stops.push('分时关键承接位跌破且 3 分钟不回封');
+  stops.push('板块共振破位（题材龙头/中军跳水）');
+  const priceStop = (entryLow && maxLoss) ? f2(entryLow * (1 - maxLoss)) : null;
+  const he = heightExpect(L, t, ctx);
+  // 分批止盈（无介入点模式不适用）
+  const t1 = P ? f2(P * 1.10) : '—', t2 = P ? f2(P * 1.21) : '—';
+  const takeProfit = (mode === 'hold' || mode === 'ban')
+    ? '无介入点，止盈不适用；持筹者破板即离场'
+    : 'T1 ' + t1 + ' 元（+10%）先减半；T2 ' + t2 + ' 元再减；剩余以 5 日线为生命线。' + he.cash;
+  // 风险提示
+  const risks = [];
+  if (cycle6.riskLevel === 'high') risks.push('情绪周期' + cycle6.phase + '，高风险');
+  if (lhbEval.have && lhbEval.score < 0) risks.push('龙虎榜席位偏出货');
+  if (t.oneRatio >= 0.5) risks.push('题材一字占比虚胖');
+  if (P && maxLoss) risks.push('最大允许亏损 ' + (maxLoss * 100).toFixed(0) + '%（' + priceStop + ' 元）');
+  return {
+    mode, modeName, trigger, entryLow: entryLow ? f2(entryLow) : '—', entryHigh: entryHigh ? f2(entryHigh) : '—',
+    stopStruct: stops.join(' / '), priceStop: priceStop || '—', maxLoss, takeProfit,
+    height: he, risks: risks.join('；') || '无特别风险',
+  };
+};
+var buildDecision = function buildDecision(themes, ctx) {
+  const c6 = ctx.cycle6 || detectCycle6({ days: ctx.history && ctx.history.days || [] }, ctx.emoBase || {});
+  // ① 退潮：直接空仓，不推标的
+  if (c6.ban) {
+    return { cycle6: c6, themeRank: [], main: null, backup: null, ban: true, banText: '当前退潮期，禁止高位龙头接力，空仓观望' };
+  }
+  // ② 板块强度打分 + ③ 龙头身份核验（同一主线只留唯一龙头）
+  const scored = [];
+  for (const t of themes) {
+    const st = themeStrength(t, ctx);
+    if (!st.pass) continue;                       // <60 分过滤
+    const lid = t.stocks[0];
+    const verify = verifyLeader(lid, t);
+    scored.push({ t, st, lid, verify });
+  }
+  // 多主线按板块强度降序
+  scored.sort((a, b) => b.st.score - a.st.score || b.t.count - a.t.count);
+  // ④ 龙虎榜评估（对候选龙头）
+  for (const s of scored) {
+    const lhb = (ctx.lhbMap || {})[s.lid.code];
+    s.lhbEval = evalLHB(lhb, lhb && lhb.seats);
+    // 龙头身份核验不过 或 龙虎榜出货严重 → 降权（不直接砍，留作备选）
+    s.adjust = s.st.score + s.lhbEval.score + (s.verify.pass ? 5 : -12);
+  }
+  scored.sort((a, b) => b.adjust - a.adjust);
+  // ⑤ 生成交易计划
+  const plans = scored.map(s => {
+    s.plan = makePlan(s.lid, s.t, c6, s.lhbEval, ctx);
+    return s;
+  });
+  const main = plans[0] || null;
+  const backup = plans[1] || null;
+  return { cycle6: c6, themeRank: scored, main, backup, ban: false, banText: '' };
+};
 (function LIVE_PIPELINE_IMPL() {
   var UT = '7eea3edcaed734bea9cbfc24409ed989';
   function pdate(d) { return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
@@ -1007,6 +1023,31 @@ var stockPlan = function stockPlan(r, ctx) {
       var url = 'https://push2ex.eastmoney.com/getTopicDTZB?ut=' + UT + '&dpt=wz.ztzt&Pageindex=0&pagesize=400&sort=fbt%3Aasc&date=' + dc + '&_=' + Date.now();
       var j = await b_fetchJSON(url, 'https://quote.eastmoney.com/ztb/detail');
       return ((j && j.data) || {}).pool || [];
+    } catch (e) { return null; }
+  }
+  async function b_fetchLHB(dateDash) {
+    var map = {};
+    if (!dateDash) return map;
+    try {
+      var flt = encodeURIComponent("(TRADE_DATE='" + dateDash + "')");
+      var u = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILSNEW&columns=ALL&filter=' + flt + '&pageNumber=1&pageSize=500&source=WEB&client=WEB&_=' + Date.now();
+      var j = await b_fetchJSON(u, 'https://data.eastmoney.com/');
+      var arr = (j && j.result && j.result.data) || [];
+      arr.forEach(function (x) {
+        var code = String(x.SECURITY_CODE || '').padStart(6, '0');
+        map[code] = { net: Math.round(Number(x.BILLBOARD_NET_AMT) || 0), buy: Math.round(Number(x.BILLBOARD_BUY_AMT) || 0), sell: Math.round(Number(x.BILLBOARD_SELL_AMT) || 0), tradeId: x.TRADE_ID, reason: x.EXPLANATION || '', ratio: Number(x.DEAL_AMOUNT_RATIO) || 0 };
+      });
+    } catch (e) {}
+    return map;
+  }
+  async function b_fetchLHSSeats(tradeId) {
+    if (!tradeId) return null;
+    try {
+      var mk = function (rn) { return 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=' + rn + '&columns=ALL&filter=' + encodeURIComponent('(TRADE_ID="' + tradeId + '")') + '&pageNumber=1&pageSize=20&source=WEB&client=WEB&_=' + Date.now(); };
+      var jb = await b_fetchJSON(mk('RPT_BILLBOARD_DAILYDETAILSBUY'), 'https://data.eastmoney.com/');
+      var js = await b_fetchJSON(mk('RPT_BILLBOARD_DAILYDETAILSSELL'), 'https://data.eastmoney.com/');
+      var pick = function (j) { return ((j && j.result && j.result.data) || []).map(function (x) { return { name: x.OPERATEDEPT_NAME || '', buy: Math.round(Number(x.BUY) || 0), sell: Math.round(Number(x.SELL) || 0), net: Math.round(Number(x.NET) || 0), rise3: x.RISE_PROBABILITY_3DAY == null ? null : Math.round(Number(x.RISE_PROBABILITY_3DAY)) }; }); };
+      return { buy: pick(jb), sell: pick(js) };
     } catch (e) { return null; }
   }
   function txSecid(code) { code = String(code).padStart(6, '0'); if (/^(60|68|90|5|11|9)/.test(code)) return 'sh' + code; return 'sz' + code; }
@@ -1122,10 +1163,35 @@ var stockPlan = function stockPlan(r, ctx) {
     for (var k = 0; k < rows.length; k++) { (ladMap[rows[k].lbc] || (ladMap[rows[k].lbc] = [])).push(rows[k]); }
     var ladder = Object.keys(ladMap).map(function (k) { return { lbc: +k, count: ladMap[k].length, stocks: ladMap[k].sort(function (a, b) { return b.score - a.score; }) }; }).sort(function (a, b) { return b.lbc - a.lbc; });
     var emo = emotion(rows, { down: dataDown, indexEnv: indexEnv, jiezhi: jiezhi, history: history, cycle: cycle, todaySnap: snapshotFromRows(rows, realDs) });
+    // 精简决策引擎：①情绪6分类 → ②板块强度 → ③龙头核验 → ④龙虎榜 → ⑤交易计划
+    var cycle6 = detectCycle6(history, emo);
+    var lhbMap = {};
+    if (!cycle6.ban) {
+      var lhbDate = ySnap && ySnap.date ? (String(ySnap.date).slice(0, 4) + '-' + String(ySnap.date).slice(4, 6) + '-' + String(ySnap.date).slice(6, 8)) : null;
+      if (lhbDate) {
+        var allLHB = await b_fetchLHB(lhbDate);
+        var candCodes = themes.map(function (t) { return t.stocks[0].code; });
+        for (var ci = 0; ci < candCodes.length; ci++) {
+          var cc = candCodes[ci];
+          if (allLHB[cc]) { allLHB[cc].seats = await b_fetchLHSSeats(allLHB[cc].tradeId); lhbMap[cc] = allLHB[cc]; }
+        }
+      }
+    }
+    var emoBase = emo;
+    var dctx = { cycle6: cycle6, emoBase: emoBase, history: history, maxLbc: maxLbc, lhbMap: lhbMap, prevThemes: {} };
+    var decision = buildDecision(themes, dctx);
+    // 用页面内嵌的真实K线（window.KL）补算 MA5/MA10，重算结构止损
+    if (!decision.ban) {
+      var maOf = function (bars, n) { if (!bars || bars.length < n) return 0; var cl = bars.slice(-n).map(function (b) { return Number(b[2]) || 0; }); return cl.reduce(function (a, b) { return a + b; }, 0) / n; };
+      [decision.main, decision.backup].filter(Boolean).forEach(function (s) {
+        var bars = (window.KL || {})[s.lid.code];
+        if (bars && bars.length) { s.lid.ma5 = maOf(bars, 5); s.lid.ma10 = maOf(bars, 10); s.plan = makePlan(s.lid, s.t, decision.cycle6, s.lhbEval, dctx); }
+      });
+    }
     var now = new Date();
     var phase = (now.getHours() * 60 + now.getMinutes()) < 9 * 60 + 30 ? '盘前竞价' : (now.getHours() * 60 + now.getMinutes()) < 15 * 60 ? '盘中' : '盘后';
     var genTime = '' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    var data = { tradeDate: realDs.slice(0, 4) + '-' + realDs.slice(4, 6) + '-' + realDs.slice(6, 8), rows: rows, themes: themes, ladder: ladder, emotion: emo, downNote: downNote, phase: phase, genTime: genTime, klines: klines, secBoardList: secBoardList, sbMap: sbMap };
+    var data = { tradeDate: realDs.slice(0, 4) + '-' + realDs.slice(4, 6) + '-' + realDs.slice(6, 8), rows: rows, themes: themes, ladder: ladder, emotion: emo, downNote: downNote, phase: phase, genTime: genTime, klines: klines, secBoardList: secBoardList, sbMap: sbMap, decision: decision, cycle6: cycle6 };
     window.__ltGen = genTime;
     document.open(); document.write(renderHTML(data)); document.close();
     return genTime;
