@@ -836,8 +836,8 @@ body.wb-readonly .wb-datenav{opacity:1}
     </div>
     <div class="grid-3 mb-8" style="margin-bottom:14px;">
       <div class="idx-card"><span class="idx-name">上证指数</span><span class="idx-price">--</span><span class="idx-chg"></span><div class="idx-mini-chart" id="miniSh"></div></div>
-      <div class="idx-card"><span class="idx-name">深证成指</span><span class="idx-price">--</span><span class="idx-chg text-red">+1.23%</span><div class="idx-mini-chart" id="miniSz"></div></div>
-      <div class="idx-card"><span class="idx-name">创业板指</span><span class="idx-price">--</span><span class="idx-chg text-red">+1.56%</span><div class="idx-mini-chart" id="miniCyb"></div></div>
+      <div class="idx-card"><span class="idx-name">深证成指</span><span class="idx-price">--</span><span class="idx-chg"></span><div class="idx-mini-chart" id="miniSz"></div></div>
+      <div class="idx-card"><span class="idx-name">创业板指</span><span class="idx-price">--</span><span class="idx-chg"></span><div class="idx-mini-chart" id="miniCyb"></div></div>
     </div>
     <div class="grid-2" style="margin-bottom:14px;">
       <div class="card cap-fill-card">
@@ -7558,6 +7558,18 @@ function loadDay(date, force) {
   _isFetching = true;
   setBusy(true);
   showLoading((force ? '🔄 强制刷新 ' : '🔄 正在载入 ') + date + '（' + weekdayCN(date) + '）数据…');
+  /* 🛡️ 2026-12-20 加载超时兜底：首载若 WBData.fetchDay 的 fetch 因 CDN/网络挂起，
+     loadDay 会卡在 await，指数停在 HTML 静态占位符(--)。9 秒后若仍在加载，
+     直接用当日真实内嵌快照渲染，隐藏 loading，绝不显示假数据。 */
+  if (typeof _loadWatchdog !== 'undefined' && _loadWatchdog) clearTimeout(_loadWatchdog);
+  _loadWatchdog = setTimeout(function () {
+    if (!_isFetching || DATA.date !== date) return;              // 正常完成 / 已被其它加载接管
+    var snap = (typeof EMBEDDED_SNAPSHOT !== 'undefined') ? EMBEDDED_SNAPSHOT[date] : null;
+    if (!snap || !snap.data) { hideLoading(); return; }           // 无真实数据则仅收起 loading，不编造
+    try { applyPayload(snap); renderAll(); } catch (e) { console.error('loadWatchdog render:', e.message); }
+    hideLoading(); setBusy(false); _isFetching = false;
+    showNotify('⏳ 实时通道较慢，已用 ' + date + ' 当日快照显示（真实数据）', 4000);
+  }, 9000);
   setTimeout(function() {
    try {
     function _latestSnap() { var ks = Object.keys(EMBEDDED_SNAPSHOT || {}); for (var i = 0; i < ks.length; i++) { if (EMBEDDED_SNAPSHOT[ks[i]] && EMBEDDED_SNAPSHOT[ks[i]].isLatest) return ks[i]; } return null; }
