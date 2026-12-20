@@ -64,73 +64,123 @@ function candleSVG(bars) {
 }
 function renderHTML(data) {
   const { tradeDate, emotion, downNote, phase, genTime, klines = {}, decision } = data;
-  const c6 = decision && decision.cycle6 || { phase: '—', reason: '', riskLevel: 'mid' };
-  const ban = decision && decision.ban;
+  const c6 = decision && decision.cycle6 || { phase: '—', reason: '', riskLevel: 'mid', ban: false };
+  const isEmpty = !decision || decision.mode === '空窗口';
   const cycCls = { 冰点: 'cyc-cold', 启动: 'cyc-start', 发酵主升: 'cyc-up', 良性分歧: 'cyc-good', 恶性分歧: 'cyc-bad', 退潮: 'cyc-tide' };
   const cycClsUsed = cycCls[c6.phase] || 'cyc-cold';
 
-  // 主计划 / 备选卡片：固定模块
-  const planCard = (s, isBackup) => {
-    if (!s) return '';
-    const lid = s.lid, t = s.t, st = s.st, v = s.verify, lh = s.lhbEval, p = s.plan;
+  // 窗口判定四条件表（顶层，先于任何标的）
+  const checkRows = (decision && decision.checks || []).map(c =>
+    `<tr><td>${c.pass ? '✅' : '❌'}</td><td>${c.name}</td><td>${c.detail}</td></tr>`).join('');
+  const checkTable = checkRows
+    ? `<table class="gate-tb"><tr><th>判定</th><th>条件</th><th>依据</th></tr>${checkRows}</table>` : '';
+
+  // 空窗口横幅：无主线 / 无合格真龙 / 情绪不支持 → 空仓等待，零标的
+  const emptyBlock = isEmpty ? `
+  <div class="window-card empty">
+    <div class="win-badge">⚪ 空窗口</div>
+    <div class="win-head">${decision ? decision.emptyKind : '无主线'} · 空仓等待</div>
+    <div class="win-reason">${decision ? decision.emptyReason : '数据未就绪，不生成可买标的'}</div>
+    <div class="win-impulse">🛑 交易冲动拦截：${decision ? decision.impulseGuard : '上一笔利润不得自动授权下一笔交易，继续空仓等待。'}</div>
+    <div class="win-tip">本面板按「龙空龙」纪律执行：无主线、无合格真龙或情绪不支持时，不推送任何标的、不硬凑早盘计划。等情绪回暖、最强方向明确且真龙核验达标后，再重新生成计划。</div>
+  </div>` : '';
+
+  // 龙窗口横幅
+  const winBlock = !isEmpty ? `
+  <div class="window-card live">
+    <div class="win-badge">🔥 龙窗口</div>
+    <div class="win-head">${decision.main.lid.name} · ${decision.main.lid.lbc}板 · ${decision.main.t.name}主线</div>
+    <div class="win-reason">四条件全部满足，进入龙窗口；按选股链给出唯一真龙主计划，观察票仅作参考。</div>
+  </div>` : '';
+
+  // 真龙主计划卡：固定模块（规则8）
+  const mainCard = (() => {
+    if (isEmpty) return '';
+    const m = decision.main;
+    const lid = m.lid, t = m.t, st = m.st, v = m.verify, tq = m.threeQ, lh = m.lhbEval, p = m.plan, cap = m.positionCap, ex = m.exitCheck, va = m.volumeAccel;
     const bars = klines[lid.code];
     const kline = bars
       ? `<div class="pc-kline"><div class="pc-kcap">${lid.name} 近90交易日日K（红涨绿跌·含MACD）</div>${candleSVG(bars)}</div>`
       : '';
     const partRows = st.parts.map(x => `<tr><td>${x[0]}</td><td><b>${x[1]}</b>/${x[2]}</td><td>${x[3]}</td></tr>`).join('');
-    const lhbTags = lh.have ? lh.tags.map(x => `<span class="lhb-tag ${lh.score < 0 ? 'neg' : 'pos'}">${x}</span>`).join('') : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
+    const vRows = v.items.map(x => `<tr><td>${x.pass ? '✅' : '⚠️'}</td><td>${x.name}</td><td>${x.note}</td></tr>`).join('');
+    const tqRows = tq.triggered
+      ? tq.items.map(x => `<tr><td>${x.pass === true ? '✅' : x.pass === false ? '❌' : '❔'}</td><td>${x.q}</td><td>${x.note}</td></tr>`).join('')
+      : `<tr><td>—</td><td colspan="2">${tq.text}（无分歧不触发三问）</td></tr>`;
+    const lhbTags = lh.have
+      ? lh.tags.map(x => `<span class="lhb-tag ${lh.score < 0 ? 'neg' : 'pos'}">${x}</span>`).join('')
+      : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
+    const exRows = ex.items.map(x => `<tr><td>${x.ok ? '✅' : '❌'}</td><td>${x.name}</td><td>${x.note}</td></tr>`).join('');
+    const buyRows = p.noBuy
+      ? `<div class="plan-row"><span class="pk">买点状态</span><span class="pv warn">${p.noBuyWhy} · 不提供价格与买入建议</span></div>
+         <div class="plan-row"><span class="pk">观察条件</span><span class="pv">${p.trigger}</span></div>`
+      : `<div class="plan-row"><span class="pk">买点触发</span><span class="pv"><b>${p.modeName}</b> · ${p.trigger}</span></div>
+         <div class="plan-row"><span class="pk">价格区间</span><span class="pv"><b class="pos">${p.entryLow} ~ ${p.entryHigh} 元</b>（涨停价 ${lid.ztPrice ? f2(lid.ztPrice) : '—'}）</span></div>`;
     return `
-  <details class="pc${isBackup ? ' pc-bk' : ''}" ${isBackup ? '' : 'open'}>
+  <details class="pc main-pc" open>
     <summary>
       <div class="pc-head">
-        <div class="pc-title">${isBackup ? '观察备选' : '★ 今日主计划'} <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
+        <div class="pc-title">★ 真龙主计划 <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
         <div class="pc-lbc">${lid.lbc}板</div>
       </div>
-      <div class="pc-sub"><span class="badge cycbadge ${cycClsUsed}">${c6.phase}</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}主线</span><span class="badge dim">最高 ${t.maxLbc}板</span></div>
+      <div class="pc-sub"><span class="badge cycbadge ${cycClsUsed}">${c6.phase}</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}主线</span><span class="badge ${p.noBuy ? 'dim' : ''}">${p.modeName}</span></div>
     </summary>
     <div class="pc-body">
       ${kline}
-      <div class="mod"><div class="mod-k">① 标的 / 周期</div><div class="mod-v"><b>${lid.name}(${lid.code})</b> · ${lid.lbc}板 · 周期【${c6.phase}】 · ${t.name}主线（${t.count}家涨停 / ${yi(t.amount)}亿）</div></div>
-      <div class="mod"><div class="mod-k">② 板块强度 ${st.score}分</div><div class="mod-v"><table class="st-tb"><tr><th>分项</th><th>得分</th><th>依据</th></tr>${partRows}</table>${!st.pass ? '<span class="neg">未达60分门槛，已过滤</span>' : ''}</div></div>
-      <div class="mod"><div class="mod-k">③ 龙头身份核验</div><div class="mod-v">${v.notes}${v.pass ? '<span class="pos"> · 核验通过</span>' : '<span class="warn"> · 身份存疑</span>'}</div></div>
-      <div class="mod"><div class="mod-k">④ 龙虎榜筹码结论</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div>${lh.have ? '<div class="lhb-score">席位评估 ' + (lh.score >= 0 ? '+' : '') + lh.score + ' 分（合力加分 / 出货一日游扣分 / 拉萨量化标记）</div>' : ''}</div></div>
-      <div class="mod plan-mod"><div class="mod-k">⑤ 早盘交易计划 · ${p.modeName}</div><div class="mod-v">
-        <div class="plan-row"><span class="pk">触发条件</span><span class="pv">${p.trigger}</span></div>
-        <div class="plan-row"><span class="pk">低吸/打板区间</span><span class="pv"><b class="pos">${p.entryLow} ~ ${p.entryHigh} 元</b>（涨停价 ${lid.ztPrice ? f2(lid.ztPrice) : '—'}）</span></div>
-        <div class="plan-row"><span class="pk">防守止损</span><span class="pv neg">结构止损：${p.stopStruct}；价格上限 ${p.priceStop} 元（最大允许亏损 ${p.maxLoss ? (p.maxLoss * 100).toFixed(0) + '%' : '—'}）</span></div>
+      <div class="mod"><div class="mod-k">① 龙/空状态 · 情绪周期</div><div class="mod-v"><b class="pos">龙窗口</b> · 周期【${c6.phase}】 · ${c6.reason}</div></div>
+      <div class="mod"><div class="mod-k">② 板块强度（0-100量化）</div><div class="mod-v"><table class="st-tb"><tr><th>分项</th><th>得分</th><th>依据</th></tr>${partRows}</table><div class="muted">${t.name}主线 ${t.count} 家涨停 / ${yi(t.amount)}亿 · 最高 ${t.maxLbc} 板</div></div></div>
+      <div class="mod"><div class="mod-k">③ 真龙身份核验（6项 · ${v.passCount}/${v.total} · ${v.pass ? '达标' : '存疑'}）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>维度</th><th>依据</th></tr>${vRows}</table><div class="muted">最高板仅作参考，不直接判定龙头；分时级指标已标注口径，不捏造。</div></div></div>
+      <div class="mod"><div class="mod-k">④ 龙虎榜筹码&席位</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div>${lh.have ? '<div class="muted">席位评估 ' + (lh.score >= 0 ? '+' : '') + lh.score + ' 分（合力加分 / 出货一日游扣分 / 拉萨量化标记）</div>' : ''}</div></div>
+      <div class="mod"><div class="mod-k">⑤ 分歧三问（放量炸板/开板时校验）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>问题</th><th>依据</th></tr>${tqRows}</table><div class="muted">三项未全过或缺当日分时数据，不生成买点，只观察。${va.hit ? ' ⚠️ ' + va.text : ''}</div></div></div>
+      <div class="mod plan-mod"><div class="mod-k">⑥ 早盘交易计划 · ${p.modeName}</div><div class="mod-v">
+        ${buyRows}
+        <div class="plan-row"><span class="pk">结构止损</span><span class="pv neg">${p.stopStruct}${p.priceStop !== '—' ? '；价格上限 ' + p.priceStop + ' 元（最大允许亏损 ' + (p.maxLoss ? (p.maxLoss * 100).toFixed(0) + '%' : '—') + '）' : ''}</span></div>
+        <div class="plan-row"><span class="pk">失效条件</span><span class="pv warn">${ex.text}</span></div>
         <div class="plan-row"><span class="pk">分批止盈</span><span class="pv pos">${p.takeProfit}</span></div>
         <div class="plan-row"><span class="pk">动态高度</span><span class="pv">${p.height.text} · ${p.height.reg}</span></div>
+        <div class="plan-row"><span class="pk">仓位上限</span><span class="pv">${cap.text}</span></div>
         <div class="plan-row"><span class="pk">风险提示</span><span class="pv warn">${p.risks}</span></div>
       </div></div>
+      <div class="mod"><div class="mod-k">⑦ 龙头退出校验（持筹者 · 严禁补仓摊低成本）</div><div class="mod-v"><table class="gate-tb sm"><tr><th>判定</th><th>校验项</th><th>依据</th></tr>${exRows}</table><div class="${ex.invalid ? 'warn' : 'muted'}">${ex.text}</div></div></div>
     </div>
   </details>`;
-  };
+  })();
 
-  const mainCard = ban ? '' : planCard(decision.main, false);
-  const backupCard = ban ? '' : planCard(decision.backup, true);
+  // 观察备选：最多1只，明确「只观察，不推荐买入」，不进入推荐区
+  const watchCard = (() => {
+    if (isEmpty || !decision.watch) return '';
+    const w = decision.watch, lid = w.lid, t = w.t, st = w.st, p = w.plan;
+    return `
+  <details class="pc watch-pc">
+    <summary>
+      <div class="pc-head">
+        <div class="pc-title">👁 观察备选 <span class="pc-name">${lid.name}</span><span class="pc-code">${lid.code}</span></div>
+        <div class="pc-lbc">${lid.lbc}板</div>
+      </div>
+      <div class="pc-sub"><span class="badge dim">只观察 · 不推荐买入</span><span class="badge stbadge">板块强度 ${st.score}分</span><span class="badge">${t.name}</span></div>
+    </summary>
+    <div class="pc-body">
+      <div class="win-impulse" style="margin-top:0">${w.note}</div>
+      <div class="mod"><div class="mod-k">用途</div><div class="mod-v">仅用于观察板块强弱与资金轮动，非真龙、不进入推荐区；不提供买点与价格。</div></div>
+      <div class="mod"><div class="mod-k">观察条件</div><div class="mod-v">${p.trigger}</div></div>
+    </div>
+  </details>`;
+  })();
 
-  // 板块强度排序榜（仅展示通过60分的题材，每条只标龙头一只）
-  const rankRows = (decision && !ban)
-    ? (decision.themeRank || []).map((s, i) => `<tr><td>${i + 1}</td><td><b>${s.t.name}</b></td><td>${s.st.score}</td><td>${s.lid.name}(${s.lid.lbc}板)</td><td>${s.lhbEval.have ? (s.lhbEval.score >= 0 ? '+' : '') + s.lhbEval.score : '无榜'}</td><td>${s.verify.pass ? '核验通过' : '存疑'}</td></tr>`).join('')
+  // 板块强度排序（龙窗口，仅展示通过60分的题材）
+  const rankRows = !isEmpty
+    ? (decision.themeRank || []).map((s, i) => `<tr><td>${i + 1}</td><td><b>${s.t.name}</b></td><td>${s.st.score}</td><td>${s.lid.name}(${s.lid.lbc}板)</td><td>${s.lhbEval.have ? (s.lhbEval.score >= 0 ? '+' : '') + s.lhbEval.score : '无榜'}</td></tr>`).join('')
     : '';
   const rankBlock = rankRows
-    ? `<div class="sec-t">板块强度排序 <em>0-100量化 · 低于60分已过滤 · 每条主线仅保留唯一龙头</em></div>
-  <table class="rank-tb"><tr><th>#</th><th>主线</th><th>强度分</th><th>唯一龙头</th><th>席位</th><th>身份</th></tr>${rankRows}</table>`
-    : '';
-
-  const banBlock = ban ? `
-  <div class="ban-box">
-    <div class="ban-title">⛔ 当前退潮期，禁止高位龙头接力，空仓观望</div>
-    <div class="ban-reason">${c6.reason}</div>
-    <div class="ban-sub">情绪周期判定为【退潮】——本面板按规则不推送任何标的。等周期切换至「启动 / 发酵主升」且板块强度回升至60分以上，再重新生成早盘计划。</div>
-  </div>` : '';
+    ? `<div class="sec-t">主线强度排序 <em>0-100量化 · 低于60分过滤 · 每条主线仅保留唯一龙头</em></div>
+  <table class="rank-tb"><tr><th>#</th><th>主线</th><th>强度分</th><th>唯一龙头</th><th>席位</th></tr>${rankRows}</table>` : '';
 
   const moodMini = `<div class="mood-mini">
     <span>涨停 <b>${emotion.zt}</b></span><span>连板 <b>${emotion.lb}</b></span><span>最高 <b class="pos">${emotion.maxLbc}板</b></span>
     <span>炸板 <b>${emotion.diverge}%</b></span><span>一字 <b>${emotion.oneRatio != null ? (emotion.oneRatio * 100).toFixed(0) + '%' : '—'}</b></span>
-    <span>退潮风险 <b class="${emotion.risk >= 55 ? 'neg' : ''}">${emotion.risk}</b></span>
+    <span>退潮风险 <b class="${emotion.risk >= 55 ? 'warn' : ''}">${emotion.risk}</b></span>
     <span>晋级率 <b>${emotion.jiezhi && emotion.jiezhi.jinjiRate != null ? emotion.jiezhi.jinjiRate + '%' : 'MISS'}</b></span>
-    <span>溢价 <b class="${emotion.jiezhi && emotion.jiezhi.premium < 0 ? 'neg' : 'pos'}">${emotion.jiezhi && emotion.jiezhi.premium != null ? emotion.jiezhi.premium + '%' : 'MISS'}</b></span>
+    <span>溢价 <b class="${emotion.jiezhi && emotion.jiezhi.premium < 0 ? 'warn' : 'pos'}">${emotion.jiezhi && emotion.jiezhi.premium != null ? emotion.jiezhi.premium + '%' : 'MISS'}</b></span>
   </div>`;
 
   return `<!DOCTYPE html>
@@ -138,7 +188,7 @@ function renderHTML(data) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="theme-color" content="#0e1117"/>
-<title>龙头战法 · 决策面板 ${tradeDate}</title>
+<title>龙头战法 · 龙空龙决策面板 ${tradeDate}</title>
 <style>
 :root{--bg:#0e1117;--panel:#161b22;--panel2:#1c2128;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--red:#f85149;--green:#3fb950;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -150,11 +200,22 @@ body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMac
 header{margin-bottom:10px}
 h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
 .src{color:var(--muted);font-size:11px;margin-top:3px}
-.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}
+.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}.muted{color:var(--muted);font-size:11px;margin-top:5px}
+/* 窗口判定 */
+.win-card{margin:12px 0;padding:16px;border-radius:14px;border:2px solid var(--line)}
+.win-card.live{border-color:var(--red);background:linear-gradient(135deg,rgba(248,81,73,.12),rgba(248,81,73,.03))}
+.win-card.empty{border-color:var(--muted);background:rgba(139,148,158,.06);text-align:center}
+.win-badge{display:inline-block;font-size:13px;font-weight:800;padding:4px 14px;border-radius:20px;margin-bottom:8px}
+.live .win-badge{background:rgba(248,81,73,.2);color:var(--red)}
+.empty .win-badge{background:rgba(139,148,158,.2);color:var(--text)}
+.win-head{font-size:20px;font-weight:800;line-height:1.4}
+.win-reason{font-size:13px;color:#c9d1d9;margin-top:8px;line-height:1.7}
+.win-impulse{font-size:13px;color:var(--yellow);margin-top:12px;padding:10px 12px;border:1px dashed var(--yellow);border-radius:8px;background:rgba(210,153,34,.07);line-height:1.7}
+.win-tip{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
 /* 情绪周期徽章 */
 .cyc-wrap{margin:12px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 .cyc-wrap .lab{font-size:11px;color:var(--muted);margin-bottom:6px}
-.cyc-badge{display:inline-block;font-size:22px;font-weight:800;padding:5px 18px;border-radius:24px;letter-spacing:1px}
+.cyc-badge{display:inline-block;font-size:20px;font-weight:800;padding:5px 16px;border-radius:24px;letter-spacing:1px}
 .cyc-up{background:rgba(248,81,73,.18);color:var(--red);border:1px solid rgba(248,81,73,.4)}
 .cyc-start{background:rgba(240,136,62,.18);color:var(--orange);border:1px solid rgba(240,136,62,.4)}
 .cyc-good{background:rgba(88,166,255,.16);color:var(--blue);border:1px solid rgba(88,166,255,.4)}
@@ -166,19 +227,20 @@ h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;fo
 .mood-mini b{color:var(--text);font-size:12px}
 .sec-t{font-size:13px;font-weight:700;color:var(--blue);margin:16px 2px 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sec-t em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
-/* 退潮空仓 */
-.ban-box{margin:16px 0;padding:22px 18px;border:2px solid var(--green);border-radius:14px;background:rgba(63,185,80,.08);text-align:center}
-.ban-title{font-size:19px;font-weight:800;color:var(--green);line-height:1.5}
-.ban-reason{font-size:13px;color:#c9d1d9;margin-top:12px}
-.ban-sub{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
-/* 板块强度排序 */
+/* 通用判定表 */
+.gate-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:8px;overflow:hidden;margin-top:6px}
+.gate-tb th,.gate-tb td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.gate-tb th{background:var(--panel2);color:var(--muted);font-weight:500;font-size:11px}
+.gate-tb td:first-child{width:28px;text-align:center}
+.gate-tb.sm{font-size:11px}
 .rank-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
 .rank-tb th,.rank-tb td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
 .rank-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
 .rank-tb td:nth-child(2){text-align:left}
 /* 计划卡 */
 .pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.pc-bk{border-style:dashed}
+.main-pc{border-color:rgba(248,81,73,.4)}
+.watch-pc{border-style:dashed}
 .pc summary{list-style:none;cursor:pointer;padding:12px}
 .pc summary::-webkit-details-marker{display:none}
 .pc[open] summary{border-bottom:1px solid var(--line)}
@@ -195,9 +257,9 @@ h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;fo
 .pc-kline{margin-bottom:12px}
 .pc-kcap{font-size:11px;color:var(--muted);margin-bottom:4px}
 .candle-svg{width:100%;height:auto;display:block;border-radius:6px;background:#0d1117}
-.mod{margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.mod{margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
 .mod:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
-.mod-k{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.mod-k{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:5px}
 .mod-v{font-size:13px;color:#c9d1d9;line-height:1.7}
 .st-tb{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
 .st-tb th,.st-tb td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
@@ -206,44 +268,47 @@ h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;fo
 .lhb-tag{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(139,148,158,.12);border:1px solid var(--line)}
 .lhb-tag.pos{color:var(--red);border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
 .lhb-tag.neg{color:var(--green);border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
-.lhb-score{font-size:11px;color:var(--muted);margin-top:6px}
 .plan-mod .mod-v{background:var(--panel2);border-radius:8px;padding:8px 10px}
-.plan-row{display:flex;gap:8px;margin-bottom:5px;font-size:12px}
+.plan-row{display:flex;gap:8px;margin-bottom:6px;font-size:12px}
 .plan-row:last-child{margin-bottom:0}
-.pk{flex:0 0 78px;color:var(--muted)}
+.pk{flex:0 0 74px;color:var(--muted)}
 .pv{flex:1;line-height:1.6}
 .note{font-size:11px;color:var(--muted);line-height:1.7;margin:14px 2px}
-footer{font-size:10px;color:var(--muted);text-align:center;margin-top:16px}
+footer{font-size:11px;color:var(--muted);text-align:center;margin:18px 2px 6px;padding:12px;border-top:1px solid var(--line);line-height:1.7;font-style:italic}
 .kl-pop{display:none;position:fixed;z-index:99;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:8px;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .kl-miss{color:var(--muted);font-size:12px}
 </style></head>
 <body>
 <div id="topbar"><button id="refreshBtn" type="button">🔄 刷新数据</button><span id="refreshInfo">数据口径：${phase} · 生成于 ${genTime}</span></div>
 <header>
-  <h1>龙头战法 · 决策面板<small>${tradeDate}</small></h1>
-  <div class="src">流程：情绪周期 → 板块强度 → 龙头核验 → 龙虎榜 → 早盘计划｜龙虎榜取上一交易日榜单｜${downNote || '真实公开接口'}</div>
+  <h1>龙头战法 · 龙空龙决策面板<small>${tradeDate}</small></h1>
+  <div class="src">流程：情绪周期 → 最强资金方向 → 主线确认 → 真龙核验 → 分歧承接 → 买点/退出校验｜${downNote || '真实公开接口'}</div>
 </header>
 
 <div class="cyc-wrap">
-  <div class="lab">① 市场情绪周期判定（6分类）</div>
+  <div class="lab">① 市场情绪周期判定（6分类 · 龙空窗口的第一道开关）</div>
   <span class="cyc-badge ${cycClsUsed}">${c6.phase}</span>
   <div class="cyc-reason">${c6.reason}</div>
   ${moodMini}
 </div>
 
-${banBlock}
-${rankBlock}
+<div class="sec-t">② 龙 / 空窗口判定 <em>四条件同时满足才进龙窗口 · 先判窗口再谈标的</em></div>
+${checkTable}
 
+${winBlock}
+${emptyBlock}
+
+${!isEmpty ? rankBlock : ''}
 ${mainCard}
-${backupCard}
+${watchCard}
 
 <div class="note">
-<b>决策规则：</b>同一主线只输出唯一龙头，多主线按板块强度（0-100）排序；强度低于60分过滤。退潮周期空仓不推标的。<br/>
-<b>严格顺序：</b>①情绪周期 → ②板块强度打分 → ③龙头身份核验（带动性/启动先后/换手）→ ④龙虎榜筹码&席位（合力加分、出货/一日游扣分、拉萨量化标记；无榜标注以分时量价为准）→ ⑤早盘交易计划。<br/>
-<b>4模式买点：</b>弱转强低吸 / 换手确认打板 / 龙回头低吸 / 破局首板试错；止损优先结构止损（分时承接、5/10日线、板块共振）+ 最大允许亏损；达预期高度兑现提醒，异动监管压力已标注。<br/>
-数据源真实公开接口，龙虎榜为上一交易日盘后数据（早盘尚无当日榜），取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线情绪与龙头定位参考，不构成投资建议。
+<b>龙空龙纪律：</b>顶层先判龙/空窗口；无主线、无合格真龙或情绪不支持时进入空窗口，不推送任何标的、不硬凑早盘计划。上一笔利润不得自动授权下一笔交易。<br/>
+<b>选股链（顺序固定）：</b>最强资金方向 → 主线确认（赚钱效应+梯队共振）→ 真龙核验（启动时序/带动性/后排跟随/分歧紧张/走弱退潮/成交承接，最高板仅参考）→ 分歧三问 → 可执行买点。禁止从涨幅榜/涨停列表直接挑票。<br/>
+<b>无买点不硬凑：</b>一字、连续缩量加速、分歧三问未全过或缺当日分时数据时，只给观察条件，不给价格和买入建议。<b>退出校验：</b>分歧修复/资金撤退/后排亏钱/逻辑成立任一失效，标记买入逻辑失效，严禁补仓摊低成本。<br/>
+数据源真实公开接口，龙虎榜为上一交易日盘后数据，分时级指标标注口径，取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线情绪与龙头定位参考，不构成投资建议。
 </div>
-<footer>龙头战法 · 精简决策版 · 生成于 ${new Date().toISOString().slice(0, 19).replace('T', ' ')}</footer>
+<footer>不是每天交易才能做好超短，而是知道哪些交易不该做，才能留住真正的机会。</footer>
 <script>
 window.KL = ${JSON.stringify(klines)};
 function renderKline(bars){
@@ -840,24 +905,44 @@ var themeStrength = function themeStrength(t, ctx) {
   const score = Math.min(100, parts.reduce((sum, p) => sum + p[1], 0));
   return { score, parts, oneRatio, pass: score >= 60 };
 };
-var verifyLeader = function verifyLeader(leader, t) {
-  const notes = [];
+var verifyDragon6 = function verifyDragon6(L, t, ctx) {
+  const items = [];
   const same = t.stocks || [];
-  // 带动性：题材家数 + 是否最高板（领涨）
-  const leadHigh = leader.lbc === t.maxLbc;
-  const drive = t.count >= 3 && leadHigh ? '强' : (t.count >= 2 && leadHigh ? '中' : '弱');
-  notes.push('带动性 ' + drive + '（题材 ' + t.count + ' 家，' + (leadHigh ? '最高板领涨' : '非最高板') + '）');
-  // 启动先后：上板时间最早
-  const earliest = same.slice().sort((a, b) => (a.firstTime || '99:99') < (b.firstTime || '99:99') ? -1 : 1)[0];
-  const first = earliest === leader;
-  notes.push('启动' + (first ? '最早' : '非最早') + '（' + (leader.firstTime || '—') + '）');
-  // 换手：非一字 + 换手健康区间
-  const isOne = /一字/.test(leader.sealType) || leader.isOne;
-  const turn = leader.turnoverRate || 0;
-  const hth = isOne ? '一字无换手' : (turn >= 5 && turn <= 20 ? '换手健康 ' + turn.toFixed(1) + '%' : '换手 ' + turn.toFixed(1) + '%');
-  notes.push(hth);
-  const ok = drive !== '弱' && (first || leadHigh) && !isOne;
-  return { pass: ok, drive, first, isOne, notes: notes.join('；') };
+  const add = (name, pass, note) => items.push({ name, pass: !!pass, note });
+  // 1 启动时序：板块内上板最早（或并列最早）
+  const ftList = same.map(s => s.firstTime || '99:99').filter(Boolean).sort();
+  const earliest = ftList[0] || '99:99';
+  const first = L.firstTime ? L.firstTime <= earliest : false;
+  add('启动时序', first, L.firstTime ? ('首封 ' + L.firstTime + '，板块最早 ' + earliest + (first ? ' · 抢先启动' : ' · 非最早')) : '首封时间缺失［MISSING］');
+  // 2 板块带动性：最高板领涨 + 题材宽度
+  const leadHigh = L.lbc === t.maxLbc && t.count >= 3;
+  add('板块带动性', leadHigh, '题材 ' + t.count + ' 家 · 最高 ' + t.maxLbc + ' 板 · 本票 ' + L.lbc + ' 板' + (leadHigh ? '（领涨核心）' : '（非领涨或宽度不足）'));
+  // 3 它涨后排跟随：板块内除它外涨停家数（后排响应）
+  const follow = same.filter(s => s !== L).length;
+  add('后排跟随', follow >= 2, '本票涨停后板块内另有 ' + follow + ' 家涨停' + (follow >= 2 ? '（梯队共振）' : '（跟随不足·孤军）'));
+  // 4 它分歧板块是否紧张：本票炸板时板块整体炸板联动（收盘快照用炸板比例近似，标注口径）
+  const zbc = L.zbc || 0;
+  const tZbc = same.filter(s => (s.zbc || 0) > 0).length;
+  const tOpenRatio = same.length ? tZbc / same.length : 0;
+  const tenseOk = zbc === 0 ? true : (tOpenRatio < 0.5); // 本票无炸板=不触发；有炸板时板块未大面积炸板=承接尚可
+  add('分歧时板块紧张度', tenseOk, '本票炸板 ' + zbc + ' 次 · 板块炸板 ' + tZbc + '/' + same.length + ' 家（' + Math.round(tOpenRatio * 100) + '%）' + (zbc > 0 ? '［收盘快照近似·需盘中确认分歧瞬间承接］' : '（无分歧不触发）'));
+  // 5 它走弱板块同步退潮：昨日板块龙头今日表现（跨日快照近似，标注口径）
+  const yCodes = (ctx && ctx.yCodes) || [];
+  const yHit = yCodes.filter(c => (c.lbc || 0) >= 2).length;
+  const premiumOk = ctx && ctx.emoBase && ctx.emoBase.jiezhi && ctx.emoBase.jiezhi.premium != null
+    ? ctx.emoBase.jiezhi.premium >= 0 : null;
+  const syncOk = premiumOk !== false; // 溢价为正/未知不否决；溢价为负提示退潮联动
+  add('走弱时板块退潮', syncOk, '昨日连板股 ' + yHit + ' 只 · 昨日涨停今日溢价 ' + (premiumOk == null ? 'MISS' : (premiumOk ? '为正' : '转负')) + '［跨日快照近似·需盘中确认联动］');
+  // 6 成交承接健康：换手 + 封单 + 非一字 + 成交额
+  const turn = L.turnoverRate || 0;
+  const isOne = /一字/.test(L.sealType || '') || L.isOne;
+  const dealOk = !isOne && turn >= 3 && turn <= 28 && (L.fund || 0) > 0 && (L.amount || 0) > 0;
+  add('成交承接健康', dealOk, (isOne ? '一字无换手' : '换手 ' + turn.toFixed(1) + '%') + ' · 封单 ' + yi(L.fund || 0) + '亿 · 成交 ' + yi(L.amount || 0) + '亿' + (dealOk ? '（承接健康）' : '（承接不足）'));
+  // 总评：一字直接否；至少4项通过且必含带动性+承接
+  const passCount = items.filter(x => x.pass).length;
+  const core2 = items[1].pass && items[5].pass;
+  const pass = !isOne && passCount >= 4 && core2;
+  return { pass, passCount, total: items.length, items, isOne, first, leadHigh, follow, dealOk };
 };
 var evalLHB = function evalLHB(lhb, seats) {
   if (!lhb || !lhb.tradeId) return { have: false, score: 0, tags: [], text: '暂无龙虎榜，以分时承接、量价为准' };
@@ -875,7 +960,6 @@ var evalLHB = function evalLHB(lhb, seats) {
     if (lasaBuy || lasaSell) {
       score -= 10; tags.push('拉萨量化席位' + (lasaBuy ? '买' + lasaBuy : '') + (lasaSell ? '卖' + lasaSell : '') + '（不稳定资金）');
     }
-    // 一日游：买卖席位名称高度重叠 或 席位 3 日成功率低
     const buyNames = buy.map(x => x.name);
     const overlap = sell.filter(x => buyNames.indexOf(x.name) >= 0).length;
     const lowRise = buy.filter(x => x.rise3 != null && x.rise3 < 25).length;
@@ -883,8 +967,7 @@ var evalLHB = function evalLHB(lhb, seats) {
     if (buyNet > 0 && overlap === 0 && !lasaBuy) { score += 4; tags.push('席位结构干净'); }
   }
   score = Math.max(-30, Math.min(25, score));
-  const text = tags.join('；');
-  return { have: true, score, tags, text, net };
+  return { have: true, score, tags, text: tags.join('；'), net };
 };
 var heightExpect = function heightExpect(L, t, ctx) {
   const maxLbc = (ctx && ctx.maxLbc) || L;
@@ -896,17 +979,85 @@ var heightExpect = function heightExpect(L, t, ctx) {
   else { reg = target + ' 板以下监管压力可控'; cash = '达到 ' + target + ' 板（次日再板）兑现大半'; }
   return { target, reg, cash, text: '动态高度 ' + L + ' 板 → 目标 ' + target + ' 板' };
 };
-var makePlan = function makePlan(leader, t, cycle6, lhbEval, ctx) {
+var threeQuestions = function threeQuestions(L, t, ctx) {
+  const zbc = L.zbc || 0;
+  const opened = zbc > 0 || (L.firstTime && L.lastTime && L.firstTime !== L.lastTime);
+  if (!opened) return { triggered: false, pass: true, items: [], text: '无炸板/开板分歧，三问不触发' };
+  const same = t.stocks || [];
+  // Q1 板块有没有集体走弱：板块炸板比例 < 50% 视为未集体走弱
+  const tZbc = same.filter(s => (s.zbc || 0) > 0).length;
+  const ratio = same.length ? tZbc / same.length : 0;
+  const q1 = ratio < 0.5;
+  // Q2 炸板后是否持续承接并稳住价格：收盘仍封住（在涨停池）+ 封板率/封单（收盘快照近似）
+  const sealRate = L.sealRate || 0;
+  const q2 = (L.fund || 0) > 0 && (sealRate >= 50 || !sealRate);
+  // Q3 随后有没有资金回流、重新转强：分时资金流收盘快照无法还原，用龙虎榜净买入代理 + 如实标注
+  const lh = ctx && ctx.lhbEval;
+  const q3 = lh && lh.have ? lh.net > 0 : null; // null=无据，按不严判但标注
+  const items = [
+    { q: '① 板块有没有集体走弱？', pass: q1, note: '板块炸板 ' + tZbc + '/' + same.length + '（' + Math.round(ratio * 100) + '%）' + (q1 ? ' · 未集体走弱' : ' · 集体走弱') },
+    { q: '② 炸板后是否持续承接并稳住价格？', pass: q2, note: '收盘封住 · 封单 ' + yi(L.fund || 0) + '亿 · 封板率 ' + (sealRate || '—') + '［收盘快照近似］' },
+    { q: '③ 随后是否有资金回流、重新转强？', pass: q3, note: q3 == null ? '无当日分时资金流数据［MISSING·需盘中确认］' : (q3 ? '龙虎榜净买入·资金回流' : '龙虎榜净卖出·未确认回流') + '［代理口径］' }
+  ];
+  const pass = q1 && q2 && q3 !== false; // 三项全过，或有据但不否决（缺据不硬凑买点，见 makePlan 的 MISSING 处理）
+  const strictPass = q1 && q2 && q3 === true; // 严格三项全过
+  return { triggered: true, pass, strictPass, items, text: '分歧三问：' + (strictPass ? '三项全过' : '未全过/缺据') };
+};
+var volumeAccel = function volumeAccel(bars) {
+  if (!bars || bars.length < 4) return { hit: false, text: 'K线不足，缩量加速无法判定' };
+  const v = bars.slice(-3).map(b => Number(b[5]) || 0);
+  const c = bars.slice(-3).map(b => Number(b[2]) || 0);
+  const shrink = v[2] < v[1] && v[1] < v[0] && v[0] > 0;
+  const rising = c[2] >= c[1] && c[1] >= c[0];
+  const hit = shrink && rising;
+  return { hit, text: hit ? ('近3日量能 ' + v.map(x => (x / 1e4).toFixed(0) + '万').join('→') + ' 连续缩量且价升，属缩量加速') : '非连续缩量加速' };
+};
+var positionCap = function positionCap(c6, verify, lhbEval) {
+  const ph = c6 && c6.phase;
+  let cap = ph === '发酵主升' ? 50 : ph === '启动' ? 30 : ph === '良性分歧' ? 20 : 0;
+  if (verify && verify.passCount >= 5) cap += 10;
+  if (lhbEval && lhbEval.have && lhbEval.score < 0) cap -= 10;
+  cap = Math.max(0, Math.min(50, cap));
+  return { cap, text: cap ? ('单票仓位上限 ' + cap + '%（' + ph + '周期，' + (verify ? verify.passCount + '/6项核验' : '') + '）') : '情绪周期不支持接力，仓位上限 0（空仓）' };
+};
+var exitCheck = function exitCheck(L, t, ctx) {
+  const items = [];
+  const add = (name, ok, note) => items.push({ name, ok: !!ok, note });
+  // 分歧后是否修复：炸板后收盘仍封住
+  const repaired = (L.zbc || 0) === 0 || ((L.fund || 0) > 0);
+  add('分歧后是否修复', repaired, (L.zbc || 0) === 0 ? '未分歧' : ('炸板 ' + L.zbc + ' 次，收盘' + (repaired ? '回封修复' : '未修复')));
+  // 板块资金是否撤退：成交额 + 昨日溢价
+  const pr = ctx && ctx.emoBase && ctx.emoBase.jiezhi && ctx.emoBase.jiezhi.premium;
+  const fundNotOut = (t.amount || 0) > 0 && !(pr != null && pr < 0);
+  add('板块资金是否撤退', fundNotOut, '板块成交 ' + yi(t.amount || 0) + '亿 · 昨日涨停溢价 ' + (pr == null ? 'MISS' : pr + '%') + (fundNotOut ? ' · 未见撤退' : ' · 资金撤退迹象'));
+  // 后排是否大面积亏钱：板块炸板比例
+  const same = t.stocks || [];
+  const tZbc = same.filter(s => (s.zbc || 0) > 0).length;
+  const badRatio = same.length ? tZbc / same.length : 0;
+  add('后排亏钱效应', badRatio < 0.5, '板块炸板 ' + tZbc + '/' + same.length + '（' + Math.round(badRatio * 100) + '%）' + (badRatio < 0.5 ? ' · 可控' : ' · 大面积亏钱'));
+  // 原买入逻辑是否成立：情绪仍允许 + 真龙核验仍通过
+  const logicOk = ctx && ctx.dragon && ctx.dragon.pass && ctx.c6 && ['启动', '发酵主升', '良性分歧'].indexOf(ctx.c6.phase) >= 0;
+  add('原买入逻辑是否成立', logicOk, logicOk ? '情绪允许 + 真龙核验通过' : '情绪不支持或真龙核验已失效');
+  const invalid = items.some(x => !x.ok);
+  return { invalid, items, text: invalid ? '买入逻辑失效：核心条件消失，禁止补仓摊低成本，按结构止损离场' : '核心条件仍在，持有期按结构止损执行' };
+};
+var makePlan = function makePlan(leader, t, cycle6, lhbEval, ctx, opts) {
   const P = leader.ztPrice || 0, L = leader.lbc;
   const isOne = /一字/.test(leader.sealType) || leader.isOne;
   const turn = leader.turnoverRate || 0;
-  const isBan = cycle6.ban;
-  // 判定交易模式：弱转强低吸 / 换手确认打板 / 龙回头低吸 / 破局首板试错
+  const op = opts || {};
+  const dragon = op.dragon || null, tq = op.threeQ || null, va = op.volumeAccel || null;
+  // 无买点判定（不给价格）：一字 / 缩量加速 / 分歧三问未全过 / 情绪不支持
+  const noBuy = isOne || (va && va.hit) || (tq && tq.triggered && !tq.strictPass) || (cycle6 && cycle6.ban);
+  let noBuyWhy = '';
+  if (isOne) noBuyWhy = '一字加速无换手，未给介入点，只观察';
+  else if (va && va.hit) noBuyWhy = '连续缩量加速，禁止追高，只观察等量能换手';
+  else if (tq && tq.triggered && !tq.strictPass) noBuyWhy = '分歧三问未全过/缺当日分时资金数据，不硬凑买点，只观察';
+  else if (cycle6 && cycle6.ban) noBuyWhy = '情绪周期不支持接力，空仓观望';
   let mode, modeName, trigger, entryLow, entryHigh, stopStruct, maxLoss, stops = [];
-  if (isBan) {
-    mode = 'ban'; modeName = '退潮禁买'; trigger = '退潮周期，禁止高位龙头接力，空仓观望';
-  } else if (isOne) {
-    mode = 'hold'; modeName = '一字无介入点'; trigger = '一字加速无换手，未持筹者不接；持筹者破板即走';
+  if (noBuy) {
+    mode = 'observe'; modeName = '只观察·不推荐买入';
+    trigger = noBuyWhy + '；观察条件：' + (isOne ? '开板换手且分歧转强后再评估' : '次日竞价不弱、分时承接站稳、板块继续共振再评估');
   } else if (L === 1) {
     mode = 'first'; modeName = '破局首板试错';
     trigger = '竞价高开 3%+ 且竞价量能放大、题材有联动 → 开盘试仓；低开或平开无量为弱，放弃';
@@ -932,56 +1083,100 @@ var makePlan = function makePlan(leader, t, cycle6, lhbEval, ctx) {
   stops.push('板块共振破位（题材龙头/中军跳水）');
   const priceStop = (entryLow && maxLoss) ? f2(entryLow * (1 - maxLoss)) : null;
   const he = heightExpect(L, t, ctx);
-  // 分批止盈（无介入点模式不适用）
+  // 分批止盈（无买点模式不适用）
   const t1 = P ? f2(P * 1.10) : '—', t2 = P ? f2(P * 1.21) : '—';
-  const takeProfit = (mode === 'hold' || mode === 'ban')
-    ? '无介入点，止盈不适用；持筹者破板即离场'
+  const takeProfit = noBuy
+    ? '无合格买点，止盈不适用；仅观察，持有者按退出校验与结构止损处理'
     : 'T1 ' + t1 + ' 元（+10%）先减半；T2 ' + t2 + ' 元再减；剩余以 5 日线为生命线。' + he.cash;
-  // 风险提示
   const risks = [];
-  if (cycle6.riskLevel === 'high') risks.push('情绪周期' + cycle6.phase + '，高风险');
-  if (lhbEval.have && lhbEval.score < 0) risks.push('龙虎榜席位偏出货');
+  if (cycle6 && cycle6.riskLevel === 'high') risks.push('情绪周期' + cycle6.phase + '，高风险');
+  if (lhbEval && lhbEval.have && lhbEval.score < 0) risks.push('龙虎榜席位偏出货');
   if (t.oneRatio >= 0.5) risks.push('题材一字占比虚胖');
-  if (P && maxLoss) risks.push('最大允许亏损 ' + (maxLoss * 100).toFixed(0) + '%（' + priceStop + ' 元）');
+  if (dragon && !dragon.pass) risks.push('真龙核验 ' + dragon.passCount + '/' + dragon.total + ' 项，未达标');
+  if (tq && tq.triggered && !tq.strictPass) risks.push('分歧三问未全过');
+  if (va && va.hit) risks.push('连续缩量加速');
+  if (P && maxLoss && !noBuy) risks.push('最大允许亏损 ' + (maxLoss * 100).toFixed(0) + '%（' + priceStop + ' 元）');
   return {
-    mode, modeName, trigger, entryLow: entryLow ? f2(entryLow) : '—', entryHigh: entryHigh ? f2(entryHigh) : '—',
+    noBuy, noBuyWhy, mode, modeName, trigger,
+    entryLow: entryLow ? f2(entryLow) : '—', entryHigh: entryHigh ? f2(entryHigh) : '—',
     stopStruct: stops.join(' / '), priceStop: priceStop || '—', maxLoss, takeProfit,
     height: he, risks: risks.join('；') || '无特别风险',
   };
 };
 var buildDecision = function buildDecision(themes, ctx) {
   const c6 = ctx.cycle6 || detectCycle6({ days: ctx.history && ctx.history.days || [] }, ctx.emoBase || {});
-  // ① 退潮：直接空仓，不推标的
-  if (c6.ban) {
-    return { cycle6: c6, themeRank: [], main: null, backup: null, ban: true, banText: '当前退潮期，禁止高位龙头接力，空仓观望' };
+  const emo = ctx.emoBase || {};
+  const jz = emo.jiezhi || {};
+  // ===== 顶层窗口判定（规则1/2）：四条件同时满足才进龙窗口 =====
+  const checks = [];
+  const addC = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
+  // 情绪周期是否允许龙头接力
+  const moodAllow = ['启动', '发酵主升', '良性分歧'].indexOf(c6.phase) >= 0;
+  addC('情绪周期允许接力', moodAllow, c6.phase + '：' + (moodAllow ? '允许龙头接力' : '不支持接力（退潮/恶性分歧/冰点）'));
+  // 明确最强资金方向：最强板块≥60分且领先次强
+  const scored0 = themes.map(t => ({ t, st: themeStrength(t, ctx) })).filter(s => s.st.pass);
+  scored0.sort((a, b) => b.st.score - a.st.score || b.t.count - a.t.count);
+  const top = scored0[0] || null;
+  const lead = top ? (scored0[1] ? top.st.score - scored0[1].st.score : 15) : 0;
+  const dirOk = !!top && lead >= 5;
+  addC('明确最强资金方向', dirOk, top ? (top.t.name + ' ' + top.st.score + '分，领先次强 ' + lead + '分') : '无板块达60分，方向不明');
+  // 持续赚钱效应 + 梯队共振
+  const profit = (jz.premium != null ? jz.premium >= 0 : null);
+  const ladder = top ? (top.t.count >= 3 && top.t.stocks.filter(s => s.lbc >= 2).length >= 1) : false;
+  const moneyOk = !!top && ladder && profit !== false;
+  addC('板块赚钱效应+梯队共振', moneyOk, top ? ('梯队 ' + top.t.count + '家/连板 ' + top.t.stocks.filter(s => s.lbc >= 2).length + ' · 昨日溢价 ' + (profit == null ? 'MISS' : (profit ? '正' : '负'))) : '无合格主线');
+  // 合格真龙（在最强方向内核验）
+  const lid = top ? top.t.stocks[0] : null;
+  const dragon = lid ? verifyDragon6(lid, top.t, ctx) : null;
+  addC('合格真龙（辨识度/带动/活跃）', dragon && dragon.pass, dragon ? ('核验 ' + dragon.passCount + '/' + dragon.total + ' 项' + (dragon.pass ? ' · 达标' : ' · 未达标')) : '无候选核心');
+  const allPass = checks.every(c => c.pass);
+  // ===== 空窗口：不生成任何标的 =====
+  if (!allPass || !top) {
+    const failNames = checks.filter(c => !c.pass).map(c => c.name);
+    let emptyKind = '无主线';
+    if (!moodAllow) emptyKind = '情绪不支持';
+    else if (!dirOk || !moneyOk) emptyKind = '无主线';
+    else if (!dragon || !dragon.pass) emptyKind = '无合格真龙';
+    return {
+      mode: '空窗口', emptyKind, ban: true, checks, cycle6: c6,
+      themeRank: [], main: null, watch: null, backup: null,
+      emptyReason: '未同时满足龙窗口四条件：' + failNames.join('、') + '。进入空仓等待，不生成可买标的，不硬凑早盘计划。',
+      impulseGuard: '上一笔利润不得自动授权下一笔交易，继续空仓等待。',
+      banText: '空窗口：' + emptyKind + '，空仓等待，无标的',
+    };
   }
-  // ② 板块强度打分 + ③ 龙头身份核验（同一主线只留唯一龙头）
-  const scored = [];
-  for (const t of themes) {
-    const st = themeStrength(t, ctx);
-    if (!st.pass) continue;                       // <60 分过滤
-    const lid = t.stocks[0];
-    const verify = verifyLeader(lid, t);
-    scored.push({ t, st, lid, verify });
+  // ===== 龙窗口：④ 分歧承接（三问）+ ⑤ 可执行买点 =====
+  // 龙虎榜评估（对真龙）
+  const lhb = (ctx.lhbMap || {})[lid.code];
+  const lhbEval = evalLHB(lhb, lhb && lhb.seats);
+  const tq = threeQuestions(lid, top.t, { lhbEval });
+  const va = { hit: false, text: 'K线待补算' }; // 真实缩量加速在 K线就绪后重判（浏览器端用 window.KL）
+  const plan = makePlan(lid, top.t, c6, lhbEval, ctx, { dragon, threeQ: tq, volumeAccel: va });
+  const cap = positionCap(c6, dragon, lhbEval);
+  const ex = exitCheck(lid, top.t, { emoBase: emo, dragon, c6 });
+  const main = { lid, t: top.t, st: top.st, verify: dragon, threeQ: tq, lhbEval, volumeAccel: va, plan, positionCap: cap, exitCheck: ex };
+  // 观察备选：最多1只次强票，明确「只观察，不推荐买入」
+  let watch = null;
+  if (scored0[1]) {
+    const w = scored0[1];
+    const wLid = w.t.stocks[0];
+    const wLhb = (ctx.lhbMap || {})[wLid.code];
+    const wLhbEval = evalLHB(wLhb, wLhb && wLhb.seats);
+    const wPlan = makePlan(wLid, w.t, c6, wLhbEval, ctx, { dragon: null, threeQ: { triggered: false, strictPass: false }, volumeAccel: { hit: false } });
+    watch = { lid: wLid, t: w.t, st: w.st, lhbEval: wLhbEval, plan: wPlan, watchOnly: true,
+      note: '只观察，不推荐买入：用于观察板块强弱，非真龙，不进入推荐区' };
   }
-  // 多主线按板块强度降序
-  scored.sort((a, b) => b.st.score - a.st.score || b.t.count - a.t.count);
-  // ④ 龙虎榜评估（对候选龙头）
-  for (const s of scored) {
-    const lhb = (ctx.lhbMap || {})[s.lid.code];
-    s.lhbEval = evalLHB(lhb, lhb && lhb.seats);
-    // 龙头身份核验不过 或 龙虎榜出货严重 → 降权（不直接砍，留作备选）
-    s.adjust = s.st.score + s.lhbEval.score + (s.verify.pass ? 5 : -12);
-  }
-  scored.sort((a, b) => b.adjust - a.adjust);
-  // ⑤ 生成交易计划
-  const plans = scored.map(s => {
-    s.plan = makePlan(s.lid, s.t, c6, s.lhbEval, ctx);
-    return s;
+  // 强度排序表：每条带唯一龙头 + 席位评估（供 renderHTML 展示）
+  const rank = scored0.map(s => {
+    const sLid = s.t.stocks[0];
+    const sLhb = (ctx.lhbMap || {})[sLid.code];
+    return { t: s.t, st: s.st, lid: sLid, lhbEval: evalLHB(sLhb, sLhb && sLhb.seats) };
   });
-  const main = plans[0] || null;
-  const backup = plans[1] || null;
-  return { cycle6: c6, themeRank: scored, main, backup, ban: false, banText: '' };
+  return {
+    mode: '龙窗口', emptyKind: '', ban: false, checks, cycle6: c6,
+    themeRank: rank, main, watch, backup: null,
+    emptyReason: '', impulseGuard: '', banText: '',
+  };
 };
 (function LIVE_PIPELINE_IMPL() {
   var UT = '7eea3edcaed734bea9cbfc24409ed989';
@@ -1178,14 +1373,19 @@ var buildDecision = function buildDecision(themes, ctx) {
       }
     }
     var emoBase = emo;
-    var dctx = { cycle6: cycle6, emoBase: emoBase, history: history, maxLbc: maxLbc, lhbMap: lhbMap, prevThemes: {} };
+    var yCodes = ySnap && ySnap.codes ? ySnap.codes : [];
+    var dctx = { cycle6: cycle6, emoBase: emoBase, history: history, maxLbc: maxLbc, lhbMap: lhbMap, prevThemes: {}, yCodes: yCodes };
     var decision = buildDecision(themes, dctx);
-    // 用页面内嵌的真实K线（window.KL）补算 MA5/MA10，重算结构止损
-    if (!decision.ban) {
+    // 用页面内嵌的真实K线（window.KL）补算 MA5/MA10 + 缩量加速重判，重算结构止损
+    if (decision.mode === '龙窗口') {
       var maOf = function (bars, n) { if (!bars || bars.length < n) return 0; var cl = bars.slice(-n).map(function (b) { return Number(b[2]) || 0; }); return cl.reduce(function (a, b) { return a + b; }, 0) / n; };
-      [decision.main, decision.backup].filter(Boolean).forEach(function (s) {
+      [decision.main, decision.watch].filter(Boolean).forEach(function (s) {
         var bars = (window.KL || {})[s.lid.code];
-        if (bars && bars.length) { s.lid.ma5 = maOf(bars, 5); s.lid.ma10 = maOf(bars, 10); s.plan = makePlan(s.lid, s.t, decision.cycle6, s.lhbEval, dctx); }
+        if (bars && bars.length) {
+          s.lid.ma5 = maOf(bars, 5); s.lid.ma10 = maOf(bars, 10);
+          s.volumeAccel = volumeAccel(bars);
+          s.plan = makePlan(s.lid, s.t, decision.cycle6, s.lhbEval, dctx, { dragon: s.verify || null, threeQ: s.threeQ || { triggered: false, strictPass: false }, volumeAccel: s.volumeAccel });
+        }
       });
     }
     var now = new Date();
