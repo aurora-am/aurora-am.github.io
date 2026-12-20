@@ -68,66 +68,106 @@ function renderHTML(data) {
   const bg = d.cycleBg || {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hasData = d.totalRaw > 0;
+  // 带动板块票四档预期差卡（与 node 端同源，浏览器端刷新时实时重算）
+  const driveCards = (typeof buildDriveCards === 'function') ? buildDriveCards(d, { klines }) : [];
 
   // 题材强度概览
-  const themeRows = (d.themeRank || []).map((t, i) =>
+  const themeRows = (d.themeRank || []).slice(0, 8).map((t, i) =>
     `<tr><td>${i + 1}</td><td><b>${esc(t.name)}</b></td><td>${t.count}</td><td>${t.maxLbc}板</td><td>${t.score}</td><td>${esc(t.leader || '—')}</td></tr>`).join('');
   const themeTable = themeRows
     ? `<table class="rank-tb"><tr><th>#</th><th>题材</th><th>涨停</th><th>最高</th><th>强度</th><th>龙头</th></tr>${themeRows}</table>`
     : '<div class="muted">无题材聚类数据</div>';
 
-  // 候选卡：题材身份 / 状态 / 未通过条件 / 次日触发信号 / 评分项
-  const candCard = (c, tier) => {
+  // 价格轴 SVG：横轴价格从低到高，四档色带 + 关键点位刻度
+  const axisSVG = (c) => {
+    const P = parseFloat(c.ztPrice) || 0;
+    if (!P || !c.axis || !c.axis.length) return '';
+    const pts = c.axis;
+    const lo = Math.min.apply(null, pts.map(x => x.p)) * 0.995;
+    const hi = Math.max.apply(null, pts.map(x => x.p)) * 1.005;
+    const W = 680, H = 96, x0 = 12, x1 = 668, yBar = 40;
+    const X = p => x0 + (p - lo) / (hi - lo) * (x1 - x0);
+    const dn6 = P * 0.94, dn3 = P * 0.97, up3 = P * 1.03, up5 = P * 1.05;
+    const band = (a, b, col) => { const xa = X(a), xb = X(b); return `<rect x="${xa}" y="${yBar - 10}" width="${Math.max(0, xb - xa)}" height="20" fill="${col}" opacity="0.30"/>`; };
+    const parts = [];
+    parts.push(band(lo, dn6, '#3fb950'));
+    parts.push(band(dn6, dn3, '#f0883e'));
+    parts.push(band(dn3, up3, '#d29922'));
+    parts.push(band(up3, up5, '#f85149'));
+    parts.push(band(up5, hi, '#ff7b72'));
+    // 刻度线 + 交替标签
+    let k = 0;
+    pts.forEach(pt => {
+      const x = X(pt.p);
+      const col = ({ super: '#f85149', base: '#e6edf3', bad: '#3fb950', ma: '#58a6ff', lim: '#bc8cff', line: '#8b949e' })[pt.kind] || '#8b949e';
+      parts.push(`<line x1="${x}" y1="${yBar - 14}" x2="${x}" y2="${yBar + 14}" stroke="${col}" stroke-width="1.4"/>`);
+      const ly = (k % 2 === 0) ? 20 : 70;
+      parts.push(`<text x="${x}" y="${ly}" fill="${col}" font-size="10" text-anchor="middle">${esc(pt.lab)}</text>`);
+      k++;
+    });
+    return `<svg class="axis-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`;
+  };
+
+  // 单只带动票四档评分卡
+  const driveCard = (c, i) => {
     const bars = klines[c.code];
     const kline = bars
-      ? `<div class="pc-kline"><div class="pc-kcap">${esc(c.name)} 近90交易日日K（红涨绿跌）</div>${candleSVG(bars)}</div>`
+      ? `<details class="dc-sub"><summary>近90交易日日K（红涨绿跌）· 点击展开</summary>${candleSVG(bars)}</details>`
       : '';
-    const scoreRows = (c.scoreItems || []).map(x =>
-      `<tr><td>${x.name}</td><td><b>${x.val}</b>/${x.max}</td><td>${esc(x.note)}</td></tr>`).join('');
+    const roleCls = ({ 空间龙: 'role-space', 情绪龙: 'role-mood', 换手龙: 'role-swap', 题材龙: 'role-theme', 首板带动: 'role-first' })[c.driveRole] || 'role-theme';
+    const tierCls = { super: 'tk-super', ok: 'tk-ok', weak: 'tk-weak', bad: 'tk-bad' };
+    const tiersHtml = (c.tiers || []).map(t =>
+      `<div class="tier ${tierCls[t.key] || ''}">
+        <div class="tier-head"><span class="tier-name">${esc(t.label)}</span><span class="tier-tag">${esc(t.tag)}</span><span class="tier-score">${t.score}分</span></div>
+        <div class="tier-price">${esc(t.price)}</div>
+        <div class="tier-cond">触发：${esc(t.cond)}</div>
+        <div class="tier-op"><b>操作：${esc(t.op)}</b> · ${esc(t.why)}</div>
+      </div>`).join('');
+    const lhb = c.lhbEval || {};
+    const lhbHtml = lhb.have
+      ? (lhb.tags || []).map(x => `<span class="lhb-tag ${lhb.score < 0 ? 'neg' : 'pos'}">${esc(x)}</span>`).join('')
+      : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
     const failedHtml = (c.failed && c.failed.length)
       ? c.failed.map(f => `<span class="chip warn-chip">${esc(f)}</span>`).join('')
       : '<span class="chip ok-chip">无未通过项</span>';
     const trigHtml = (c.triggers || []).map(t => `<li>${esc(t)}</li>`).join('');
-    const lhb = c.lhbEval || {};
-    const lhbTags = lhb.have
-      ? (lhb.tags || []).map(x => `<span class="lhb-tag ${lhb.score < 0 ? 'neg' : 'pos'}">${esc(x)}</span>`).join('')
-      : '<span class="lhb-tag dim">暂无龙虎榜，以分时承接、量价为准</span>';
-    const stCls = ({ 加速: 'st-up', 分歧: 'st-div', 回踩: 'st-pull', 缩量: 'st-thin', 换手: 'st-swap' })[c.status] || 'st-swap';
-    return `<details class="pc ${tier === 'A' ? 'main-pc' : 'b-pc'}">
-      <summary>
-        <div class="pc-head"><div class="pc-title"><span class="tier tier-${tier}">${tier}</span> <span class="pc-name">${esc(c.name)}</span><span class="pc-code">${esc(c.code)}</span></div><div class="pc-lbc">${c.lbc}板</div></div>
-        <div class="pc-sub"><span class="badge">${esc(c.theme)}</span><span class="badge stbadge">${esc(c.identity)}</span><span class="badge ${stCls}">${esc(c.status)}</span><span class="badge dim">雷达 ${c.score}分</span></div>
-      </summary>
-      <div class="pc-body">
-        ${kline}
-        <div class="mod"><div class="mod-k">① 题材身份</div><div class="mod-v">${esc(c.theme)}主线 · ${esc(c.identity)} · 标签 ${(c.badges || []).length ? esc(c.badges.join('/')) : '—'}</div></div>
-        <div class="mod"><div class="mod-k">② 当前状态</div><div class="mod-v"><span class="badge ${stCls}">${esc(c.status)}</span> ${esc(c.statusNote)}</div></div>
-        <div class="mod"><div class="mod-k">③ 评分项（备注制 · 不一票否决 · 合计 ${c.score}/50）</div><div class="mod-v"><table class="st-tb"><tr><th>维度</th><th>得分</th><th>依据</th></tr>${scoreRows}</table></div></div>
-        <div class="mod"><div class="mod-k">④ 未通过条件（保留并备注）</div><div class="mod-v chips">${failedHtml}</div></div>
-        <div class="mod"><div class="mod-k">⑤ 次日观察触发信号</div><div class="mod-v"><ul class="trig">${trigHtml}</ul></div></div>
-        <div class="mod"><div class="mod-k">⑥ 龙虎榜筹码</div><div class="mod-v"><div class="lhb-tags">${lhbTags}</div></div></div>
+    return `<div class="dc">
+      <div class="dc-head">
+        <div class="dc-title"><span class="dc-rank">${i + 1}</span><span class="dc-name">${esc(c.name)}</span><span class="dc-code">${esc(c.code)}</span><span class="dc-lbc">${c.lbc}板</span></div>
+        <div class="dc-badges"><span class="role ${roleCls}">${esc(c.driveRole)}</span><span class="badge">${esc(c.theme)}主线</span><span class="badge dim">板块 ${c.boardScore}分 · ${c.boardCount}家涨停</span></div>
       </div>
-    </details>`;
+      <div class="dc-narr">当日分时：${esc(c.narrative)}</div>
+      ${axisSVG(c) ? `<div class="dc-axis"><div class="dc-cap">次日竞价预期差价格轴（相对今收 · 红涨绿跌）</div>${axisSVG(c)}</div>` : ''}
+      <div class="dc-tiers">${tiersHtml}</div>
+      <div class="dc-extra">
+        <div class="mod"><div class="mod-k">带动性依据</div><div class="mod-v">${esc(c.identity)} · ${esc(c.statusNote || c.status)}</div></div>
+        <div class="mod"><div class="mod-k">次日观察触发信号</div><div class="mod-v"><ul class="trig">${trigHtml}</ul></div></div>
+        <div class="mod"><div class="mod-k">未通过条件（保留备注）</div><div class="mod-v chips">${failedHtml}</div></div>
+        <div class="mod"><div class="mod-k">龙虎榜筹码</div><div class="mod-v"><div class="lhb-tags">${lhbHtml}</div></div></div>
+        ${kline}
+      </div>
+    </div>`;
   };
 
-  const tierBlock = (list, tier, title, sub) => {
-    if (!list || !list.length) return `<div class="sec-t">${title} <em>${sub}</em></div><div class="muted" style="margin-bottom:12px">本档暂无标的</div>`;
-    return `<div class="sec-t ${tier === 'A' ? 'sec-a' : 'sec-b'}">${title} <em>${sub}</em></div>${list.map(c => candCard(c, tier)).join('')}`;
-  };
+  const driveBlock = driveCards.length
+    ? `<div class="sec-t sec-drive">带动板块的票 · 竞价预期差评分卡 <em>${driveCards.length} 只 · 只列带动核心，补涨/跟风已剔除</em></div>
+       <div class="dc-note">每只按<b>次日开盘价相对今收</b>分四档：超预期(20)／符合(10)／不及(5)／严重不及(0)。价格线全部由真实涨停收盘价推算，分时叙事来自真实封板数据；竞价实际落在哪档，就按该档操作执行。</div>
+       ${driveCards.map(driveCard).join('')}`
+    : '<div class="muted">暂无带动板块的核心票，不做推测填充。</div>';
 
-  // 每档优先盯：1-2只（精简摘要）
-  const focusBlock = (list, tier) => {
-    if (!list || !list.length) return '';
-    const rows = list.map(c => `<tr><td><span class="tier tier-${tier}">${tier}</span></td><td><b>${esc(c.name)}</b> ${esc(c.code)}</td><td>${esc(c.identity)}</td><td><span class="badge ${({ 加速: 'st-up', 分歧: 'st-div', 回踩: 'st-pull', 缩量: 'st-thin', 换手: 'st-swap' })[c.status] || 'st-swap'}">${esc(c.status)}</span></td><td>${esc(c.triggers && c.triggers[0] || '—')}</td></tr>`).join('');
-    return `<table class="focus-tb"><tr><th>档</th><th>优先盯</th><th>身份</th><th>状态</th><th>核心触发</th></tr>${rows}</table>`;
-  };
+  // 完整名单 A/B 分层（折叠保留）
+  const candRow = (c, tier) => `<tr><td><span class="tier tier-${tier}">${tier}</span></td><td><b>${esc(c.name)}</b> ${esc(c.code)}</td><td>${esc(c.theme)}</td><td>${esc(c.identity)}</td><td>${c.lbc}板</td><td><span class="badge">${esc(c.status)}</span></td><td>${c.score}</td></tr>`;
+  const fullRows = [].concat((d.groupA || []).map(c => candRow(c, 'A')), (d.groupB || []).map(c => candRow(c, 'B'))).join('');
+  const fullTable = fullRows
+    ? `<details class="fold"><summary>完整候选名单 · A/B 分层（${(d.groupA || []).length + (d.groupB || []).length} 只）· 点击展开</summary><table class="rank-tb"><tr><th>档</th><th>标的</th><th>题材</th><th>身份</th><th>板位</th><th>状态</th><th>分</th></tr>${fullRows}</table></details>`
+    : '';
 
   // 硬排除清单
   const exRows = (d.excluded || []).map(c =>
     `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.theme)}</td><td><span class="ex-cat">${esc(c.cat)}</span></td><td>${esc(c.reason)}</td></tr>`).join('');
   const exBlock = exRows
-    ? `<div class="sec-t sec-x">硬排除清单 <em>${d.totalExcluded} 只 · 仅5类硬条件 · 其余瑕疵保留备注</em></div><table class="rank-tb ex-tb"><tr><th>代码</th><th>名称</th><th>题材</th><th>排除类型</th><th>原因</th></tr>${exRows}</table>`
-    : '<div class="muted">无硬排除标的</div>';
+    ? `<details class="fold"><summary>硬排除清单（${d.totalExcluded} 只 · 仅5类硬条件）· 点击展开</summary><table class="rank-tb ex-tb"><tr><th>代码</th><th>名称</th><th>题材</th><th>排除类型</th><th>原因</th></tr>${exRows}</table></details>`
+    : '';
 
   const moodMini = `<div class="mood-mini">
     <span>涨停 <b>${emotion.zt}</b></span><span>连板 <b>${emotion.lb}</b></span><span>最高 <b class="pos">${emotion.maxLbc}板</b></span>
@@ -140,7 +180,7 @@ function renderHTML(data) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="theme-color" content="#0e1117"/>
-<title>板块龙头候选雷达 ${tradeDate}</title>
+<title>带动板块龙头 · 竞价预期差 ${tradeDate}</title>
 <style>
 :root{--bg:#0e1117;--panel:#161b22;--panel2:#1c2128;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--red:#f85149;--green:#3fb950;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -152,8 +192,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMac
 header{margin-bottom:10px}
 h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
 .src{color:var(--muted);font-size:11px;margin-top:3px;line-height:1.6}
-.pos{color:var(--red)}.neg{color:var(--green)}.warn{color:var(--yellow)}.dim{color:var(--muted)}.muted{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.7}
-/* 背景条 */
+.pos{color:var(--red)}.neg{color:var(--green)}.dim{color:var(--muted)}.muted{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.7}
 .cyc-wrap{margin:12px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
 .cyc-wrap .lab{font-size:11px;color:var(--muted);margin-bottom:6px}
 .cyc-badge{display:inline-block;font-size:15px;font-weight:800;padding:4px 14px;border-radius:20px}
@@ -164,99 +203,109 @@ h1{font-size:19px;font-weight:700}h1 small{color:var(--muted);font-weight:400;fo
 .mood-mini b{color:var(--text);font-size:12px}
 .sec-t{font-size:14px;font-weight:700;color:var(--blue);margin:18px 2px 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sec-t em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
-.sec-a{color:var(--red)}.sec-b{color:var(--orange)}.sec-x{color:var(--green)}
-.rank-tb,.focus-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
-.rank-tb th,.rank-tb td,.focus-tb th,.focus-tb td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}
-.rank-tb th,.focus-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
-.rank-tb td:nth-child(2),.focus-tb td:nth-child(2){text-align:left}
+.sec-drive{color:var(--red)}
+.rank-tb{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border-radius:10px;overflow:hidden}
+.rank-tb th,.rank-tb td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.rank-tb th{background:var(--panel2);color:var(--muted);font-weight:500}
+.rank-tb td:nth-child(2){text-align:left}
 .ex-tb td:nth-child(5){text-align:left;color:#c9d1d9;font-size:11px}
 .ex-cat{color:var(--green);font-size:11px;white-space:nowrap}
-/* 卡片 */
-.pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.main-pc{border-color:rgba(248,81,73,.45)}
-.b-pc{border-color:rgba(240,136,62,.35)}
-.pc summary{list-style:none;cursor:pointer;padding:12px}
-.pc summary::-webkit-details-marker{display:none}
-.pc[open] summary{border-bottom:1px solid var(--line)}
-.pc-head{display:flex;justify-content:space-between;align-items:baseline}
-.pc-title{font-size:13px;color:var(--muted)}
-.pc-name{font-size:17px;font-weight:800;color:var(--text);margin-left:4px}
-.pc-code{font-size:11px;color:var(--muted);margin-left:5px}
-.pc-lbc{font-size:16px;font-weight:800;color:var(--red)}
-.pc-sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.dc-note{font-size:12px;color:#c9d1d9;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.22);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.7}
+/* 带动票卡 */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.dc-head{padding:13px 14px 8px}
+.dc-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dc-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:800}
+.dc-name{font-size:19px;font-weight:800}
+.dc-code{font-size:11px;color:var(--muted)}
+.dc-lbc{font-size:15px;font-weight:800;color:var(--red);margin-left:auto}
+.dc-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.role{font-size:11px;padding:2px 9px;border-radius:6px;font-weight:700}
+.role-space{background:rgba(248,81,73,.16);color:var(--red);border:1px solid rgba(248,81,73,.4)}
+.role-mood{background:rgba(188,140,255,.16);color:var(--purple);border:1px solid rgba(188,140,255,.4)}
+.role-swap,.role-theme{background:rgba(88,166,255,.14);color:var(--blue);border:1px solid rgba(88,166,255,.35)}
+.role-first{background:rgba(210,153,34,.14);color:var(--yellow);border:1px solid rgba(210,153,34,.35)}
 .badge{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(188,140,255,.14);color:var(--purple);border:1px solid rgba(188,140,255,.28)}
-.badge.stbadge{background:rgba(88,166,255,.12);color:var(--blue);border-color:rgba(88,166,255,.3)}
 .badge.dim{background:rgba(139,148,158,.12);color:var(--muted);border-color:var(--line)}
-.badge.st-up{background:rgba(248,81,73,.14);color:var(--red);border-color:rgba(248,81,73,.35)}
-.badge.st-div{background:rgba(210,153,34,.14);color:var(--yellow);border-color:rgba(210,153,34,.35)}
-.badge.st-pull{background:rgba(88,166,255,.14);color:var(--blue);border-color:rgba(88,166,255,.35)}
-.badge.st-thin{background:rgba(139,148,158,.14);color:var(--muted);border-color:var(--line)}
-.badge.st-swap{background:rgba(63,185,80,.14);color:var(--green);border-color:rgba(63,185,80,.35)}
-.tier{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:5px}
-.tier-A{background:var(--red);color:#fff}.tier-B{background:var(--orange);color:#fff}
-.pc-body{padding:12px}
-.pc-kline{margin-bottom:12px}
-.pc-kcap{font-size:11px;color:var(--muted);margin-bottom:4px}
-.candle-svg{width:100%;height:auto;display:block;border-radius:6px;background:#0d1117}
-.mod{margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.dc-narr{font-size:11px;color:var(--muted);padding:0 14px 8px}
+.dc-axis{padding:0 10px 6px}
+.dc-cap{font-size:10px;color:var(--muted);margin:2px 4px 0}
+.axis-svg{width:100%;height:auto;display:block}
+.dc-tiers{padding:4px 12px 12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tier{border-radius:10px;padding:9px 10px;border:1px solid var(--line);background:var(--panel2)}
+.tk-super{border-left:3px solid var(--red);background:rgba(248,81,73,.07)}
+.tk-ok{border-left:3px solid var(--yellow);background:rgba(210,153,34,.06)}
+.tk-weak{border-left:3px solid var(--orange);background:rgba(240,136,62,.06)}
+.tk-bad{border-left:3px solid var(--green);background:rgba(63,185,80,.06)}
+.tier-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tier-name{font-size:14px;font-weight:800}
+.tk-super .tier-name{color:var(--red)}.tk-ok .tier-name{color:var(--yellow)}.tk-weak .tier-name{color:var(--orange)}.tk-bad .tier-name{color:var(--green)}
+.tier-tag{font-size:10px;color:var(--muted)}
+.tier-score{margin-left:auto;font-size:12px;font-weight:800;color:#c9d1d9}
+.tier-price{font-size:13px;font-weight:700;margin:4px 0;color:var(--text)}
+.tier-cond{font-size:11px;color:#c9d1d9;line-height:1.5}
+.tier-op{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px}
+.tier-op b{color:#c9d1d9}
+.dc-extra{padding:0 14px 12px}
+.mod{margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
 .mod:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
-.mod-k{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:5px}
-.mod-v{font-size:13px;color:#c9d1d9;line-height:1.7}
-.st-tb{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
-.st-tb th,.st-tb td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
-.st-tb th{color:var(--muted);font-weight:500}
+.mod-k{font-size:11px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.mod-v{font-size:12px;color:#c9d1d9;line-height:1.6}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chip{font-size:11px;padding:2px 8px;border-radius:6px}
 .warn-chip{background:rgba(210,153,34,.12);color:var(--yellow);border:1px solid rgba(210,153,34,.3)}
 .ok-chip{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.3)}
-.trig{margin:0;padding-left:18px}
-.trig li{margin-bottom:4px;font-size:12px}
+.trig{margin:0;padding-left:16px}.trig li{margin-bottom:3px;font-size:12px}
 .lhb-tags{display:flex;flex-wrap:wrap;gap:5px}
 .lhb-tag{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(139,148,158,.12);border:1px solid var(--line)}
 .lhb-tag.pos{color:var(--red);border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
 .lhb-tag.neg{color:var(--green);border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
+.dc-sub{margin-top:6px}
+.dc-sub summary{font-size:11px;color:var(--blue);cursor:pointer;list-style:none}
+.dc-sub summary::-webkit-details-marker{display:none}
+.candle-svg{width:100%;height:auto;display:block;border-radius:6px;background:#0d1117;margin-top:6px}
+.fold{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:10px 12px}
+.fold summary{font-size:12px;color:var(--blue);cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold table{margin-top:8px}
+.tier-A,.tier-B{display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;color:#fff}
+.tier-A{background:var(--red)}.tier-B{background:var(--orange)}
 .note{font-size:11px;color:var(--muted);line-height:1.8;margin:16px 2px}
 .note b{color:#c9d1d9}
 footer{font-size:11px;color:var(--muted);text-align:center;margin:18px 2px 6px;padding:12px;border-top:1px solid var(--line);line-height:1.7}
-.kl-pop{display:none;position:fixed;z-index:99;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:8px;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+@media(max-width:560px){.dc-tiers{grid-template-columns:1fr}.dc-name{font-size:17px}}
 </style></head>
 <body>
 <div id="topbar"><button id="refreshBtn" type="button">🔄 刷新数据</button><span id="refreshInfo">数据口径：${phase} · 生成于 ${genTime}</span></div>
 <header>
-  <h1>板块龙头候选雷达<small>${tradeDate}</small></h1>
-  <div class="src">全量捞取板块核心标的 → A/B分层标注 → 硬排除。涨幅/放量/换手/60日线/通道均评分备注、不一票否决；换手放宽2%-15%，超15%仅标风险。${downNote || '真实公开接口'}</div>
+  <h1>带动板块龙头 · 竞价预期差<small>${tradeDate}</small></h1>
+  <div class="src">只列真正带动板块的核心票（空间龙/情绪龙/换手龙/题材龙/首板带动），补涨与跟风已剔除。每只按次日开盘价相对今收分四档给触发条件与操作。${downNote || '真实公开接口'}</div>
 </header>
 
 <div class="cyc-wrap">
-  <div class="lab">市场情绪背景（仅供参照，不作为筛选开关）</div>
+  <div class="lab">市场情绪背景（参照项，非筛选开关）</div>
   <span class="cyc-badge ${bg.riskLevel === 'high' ? 'hi' : 'md'}">${esc(bg.phase || '—')}</span>
   <div class="cyc-reason">${esc(bg.reason || '')}</div>
   ${moodMini}
 </div>
 
-${hasData ? themeTable : '<div class="muted">实时数据未就绪，候选列表暂缺，不做任何推测填充。</div>'}
+<div class="sec-t">题材强度概览 <em>当日最强资金方向 · 强度分/涨停家数</em></div>
+${hasData ? themeTable : '<div class="muted">实时数据未就绪，暂缺，不做任何推测填充。</div>'}
 
-${hasData ? `<div class="sec-t">完整名单 · A/B 分层 <em>捞取 ${d.totalRaw} 只 → A档 ${d.groupA.length} / B档 ${d.groupB.length} · 硬排除 ${d.totalExcluded} 只</em></div>` : ''}
-${tierBlock(d.groupA, 'A', 'A档 · 核心龙头', '最高辨识度 · 真正带动板块')}
-${tierBlock(d.groupB, 'B', 'B档 · 强势前排', '补涨龙 · 弹性核心 · 早盘带动票')}
+${hasData ? driveBlock : '<div class="muted">实时数据未就绪，带动票暂缺，不做任何推测填充。</div>'}
 
-${hasData ? `<div class="sec-t">每档优先盯 <em>各档 1-2 只 · 同题材不重复</em></div>
-${focusBlock(d.watchA, 'A')}
-${focusBlock(d.watchB, 'B')}` : ''}
-
-${hasData ? exBlock : ''}
+${hasData ? `<div class="sec-t">候选跟踪区 <em>全量名单与排除明细 · 点击展开</em></div>${fullTable}${exBlock}` : ''}
 
 <div class="note">
-<b>筛选逻辑：</b>先按当日最强题材全量捞取板块核心标的（空间最高板/情绪龙头/换手龙/弹性前排/补涨龙/首板二板带动票），再分 A/B 两档标注；不因当天没大涨、小跌、缩量、回调而剔除。<br>
-<b>硬排除（仅5类）：</b>纯蹭概念且板块共振完全不跟 / 有效跌破60日线且反抽无力 / 高位放量长阴出货 / 严重监管异动压力 / 连续一字后承接崩坏。其余瑕疵一律保留并备注。<br>
-<b>评分制（备注不否决）：</b>换手2%-15%健康、超15%标风险不删；当天涨幅不强制≥8%；量能/60日线/上升通道仅评分。<b>取消C档</b>，不列后排跟风、纯低位首板观察票。<br>
-数据源真实公开接口，龙虎榜为上一交易日盘后数据，分时级状态按收盘快照代理口径，取不到标注［MISSING］，不推测填充。仅主板（沪60/深00）。本面板为短线候选跟踪参考，不构成投资建议。
+<b>四档预期差：</b>以今日涨停收盘价为基准，次日高开≥+5%且早盘快速封板为超预期(20)；平开至±3%承接健康为符合(10)；低开-3%~-6%为不及(5)；低开>6%或跌破MA5为严重不及(0)。竞价落在哪档就按该档操作，不猜测、不追高。<br>
+<b>带动票口径：</b>只列空间龙/情绪龙/换手龙/题材龙/首板带动等真正带动板块的核心；补涨龙、跟风、后排一律剔除。价格线与分时叙事均来自真实涨停价与封板数据，取不到标［MISSING］。<br>
+数据源为真实公开接口，龙虎榜为上一交易日盘后数据。本面板为短线跟踪参考，不构成投资建议。
 </div>
 <footer>不是每天交易才能做好超短，而是知道哪些交易不该做，才能留住真正的机会。</footer>
 <script>
 window.KL = ${JSON.stringify(klines)};
 function renderKline(bars){
-function renderKline(bars){
+
   if(!bars||!bars.length) return '';
   var n=bars.length, W=n*8, H=280, padB=6;
   var pTop=10, pBot=150, vTop=158, vBot=196, mTop=204, mBot=262;
@@ -1247,8 +1296,8 @@ var buildRadar = function buildRadar(themes, ctx) {
         identity: radarIdentity(r, t, maxLbc, top), badges: r.badges || [],
         status: st.label, statusNote: st.note, score: sc.total, scoreItems: sc.items, failed: sc.failed,
         triggers: radarTriggers(r, bars, t, st.label),
-        isOne: radarIsOne(r), sealType: r.sealType || '', firstTime: r.firstTime || '',
-        turnoverRate: r.turnoverRate || 0, fund: r.fund || 0, floatCap: r.floatCap || 0, ztPrice: r.ztPrice || 0,
+        isOne: radarIsOne(r), sealType: r.sealType || '', firstTime: r.firstTime || '', lastTime: r.lastTime || '',
+        zbc: r.zbc || 0, turnoverRate: r.turnoverRate || 0, fund: r.fund || 0, floatCap: r.floatCap || 0, ztPrice: r.ztPrice || 0,
         lhbEval, themeScore: s.st.score,
       };
       const isSpace = (r.lbc === maxLbc && maxLbc >= 2);
@@ -1267,6 +1316,120 @@ var buildRadar = function buildRadar(themes, ctx) {
     totalRaw: raw, totalExcluded: excluded.length, themeRank,
     groupA, groupB, watchA: pickWatch(groupA, 2), watchB: pickWatch(groupB, 2), excluded,
   };
+};
+var driveSelect = function driveSelect(radar, ctx) {
+  const klines = (ctx && ctx.klines) || {};
+  const themeRank = (radar && radar.themeRank) || [];
+  const all = [].concat((radar && radar.groupA) || [], (radar && radar.groupB) || []);
+  // 带动身份判定：名称含"空间龙/题材龙/换手龙/情绪龙/龙头"且非纯补涨；或题材龙头且板块强度≥60
+  const driveRole = c => {
+    const id = c.identity || '', bg = (c.badges || []).join('/');
+    // 真带动身份优先（空间/情绪/换手龙）
+    if (/空间龙/.test(id)) return '空间龙';
+    if (/情绪龙/.test(id)) return '情绪龙';
+    if (/换手龙/.test(id)) return '换手龙';
+    // 补涨龙/跟风/后排是跟随者，不是带动者 → 剔除（除非同时带上面的真龙身份）
+    if (/补涨|跟风|后排/.test(id + bg)) return '';
+    if (/题材龙/.test(id)) return '题材龙';
+    if (/首板带动/.test(id)) return '首板带动';
+    return '';
+  };
+  const picked = [];
+  all.forEach(c => {
+    const role = driveRole(c);
+    if (!role) return;
+    const tr = themeRank.find(t => t.name === c.theme) || {};
+    picked.push(Object.assign({}, c, {
+      driveRole: role,
+      boardCount: tr.count || 0, boardMaxLbc: tr.maxLbc || 0, boardScore: tr.score || c.themeScore || 0,
+      bars: klines[c.code] || null,
+    }));
+  });
+  // 排序：题材强度 → 连板高度 → 带动角色权重
+  const roleW = { 空间龙: 4, 情绪龙: 3, 换手龙: 3, 题材龙: 2, 首板带动: 1 };
+  picked.sort((a, b) => (b.boardScore - a.boardScore) || (b.lbc - a.lbc) || ((roleW[b.driveRole] || 0) - (roleW[a.driveRole] || 0)));
+  // 同一题材最多保留 2 只（龙头 + 换手龙），避免堆票
+  const seen = {}, out = [];
+  picked.forEach(c => { const k = c.theme; seen[k] = (seen[k] || 0) + 1; if (seen[k] <= 2) out.push(c); });
+  return out;
+};
+var driveTiers = function driveTiers(c) {
+  const P = Number(c.ztPrice) || 0;
+  if (!P) return null;
+  const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
+  const pc = x => ((x - P) / P * 100).toFixed(1);
+  const bars = c.bars || null;
+  let ma5 = 0;
+  if (bars && bars.length >= 5) { const cl = bars.slice(-5).map(b => Number(b[2]) || 0); ma5 = cl.reduce((a, b) => a + b, 0) / 5; }
+  // 四档价格线（相对今日涨停收盘价 P）
+  const up5 = P * 1.05, up3 = P * 1.03, dn3 = P * 0.97, dn6 = P * 0.94;
+  const tiers = [
+    {
+      key: 'super', label: '超预期', tag: '缩量强封', score: 20, op: '加仓／确认龙头',
+      price: '≥ ' + f2(up5) + ' 元（+' + pc(up5) + '%）',
+      cond: '次日高开 ≥ +5%、10:00 前快速封板且封单不撤，量能温和（不放巨量）',
+      why: '竞价即给足溢价 + 早盘快速一致 → 主线延续、龙头地位强化，可加仓或打板确认',
+    },
+    {
+      key: 'ok', label: '符合预期', tag: '稍有分歧', score: 10, op: '持有／低吸',
+      price: f2(dn3) + ' ~ ' + f2(up3) + ' 元（' + pc(dn3) + '% ~ +' + pc(up3) + '%）',
+      cond: '平开至小幅高开、开盘不破分时均价，盘中回踩有承接',
+      why: '分歧在合理区间、承接健康 → 持有观察；回踩均价不破可低吸',
+    },
+    {
+      key: 'weak', label: '不及预期', tag: '减仓', score: 5, op: '减仓防守',
+      price: f2(dn6) + ' ~ ' + f2(dn3) + ' 元（' + pc(dn6) + '% ~ ' + pc(dn3) + '%）',
+      cond: '低开 -3% ~ -6%、开盘冲高无力或快速跌破分时均价',
+      why: '资金分歧转弱、板块配合度下降 → 降低仓位，等回踩 EMA 或板块共振确认',
+    },
+    {
+      key: 'bad', label: '严重不及', tag: '清仓', score: 0, op: '清仓／放弃',
+      price: '≤ ' + f2(dn6) + ' 元（' + pc(dn6) + '%）或破 ' + (ma5 ? f2(ma5) + ' 元(MA5)' : '分时关键承接'),
+      cond: '低开 >6% 或跌破 MA5／涨停价下沿，板块无共振、无资金回流',
+      why: '带动逻辑破坏、买点失效 → 清仓放弃，不补仓摊低成本',
+    },
+  ];
+  const axis = [
+    { p: P * 1.10, lab: '次日涨停', kind: 'lim' },
+    { p: up5, lab: '超预期线 +5%', kind: 'super' },
+    { p: up3, lab: '+3%', kind: 'line' },
+    { p: P, lab: '今收(涨停价) ' + f2(P), kind: 'base' },
+    { p: dn3, lab: '-3%', kind: 'line' },
+    { p: dn6, lab: '严重线 -6%', kind: 'bad' },
+    { p: ma5, lab: ma5 ? 'MA5 ' + f2(ma5) : '', kind: 'ma' },
+  ].filter(x => x.p > 0);
+  return { P: f2(P), tiers, axis, ma5: ma5 ? f2(ma5) : '' };
+};
+var driveNarrative = function driveNarrative(c) {
+  const parts = [];
+  if (c.firstTime) parts.push('首封 ' + c.firstTime);
+  if (c.firstTime && c.firstTime === c.lastTime) parts.push('封死全天未开板');
+  else if (c.lastTime) parts.push('末封 ' + c.lastTime);
+  const zbc = Number((c.raw && c.raw.zbc) || c.zbc || 0);
+  if (zbc > 0) parts.push('开板 ' + zbc + ' 次');
+  if (c.sealType) parts.push(c.sealType);
+  if (c.turnoverRate) parts.push('换手 ' + (Number(c.turnoverRate).toFixed(1)) + '%');
+  if (c.fund) parts.push('封单 ' + (c.fund >= 1e8 ? (c.fund / 1e8).toFixed(2) + '亿' : (c.fund / 1e4).toFixed(0) + '万'));
+  if (c.floatCap) parts.push('流通 ' + (c.floatCap / 1e8).toFixed(0) + '亿');
+  return parts.join(' · ');
+};
+var buildDriveCards = function buildDriveCards(radar, ctx) {
+  const list = driveSelect(radar, ctx);
+  return list.map(c => {
+    const t = driveTiers(c);
+    return {
+      code: c.code, name: c.name, theme: c.theme, lbc: c.lbc,
+      identity: c.identity, driveRole: c.driveRole, badges: c.badges || [],
+      status: c.status, statusNote: c.statusNote, score: c.score,
+      boardCount: c.boardCount, boardMaxLbc: c.boardMaxLbc, boardScore: c.boardScore,
+      ztPrice: c.ztPrice, firstTime: c.firstTime, lastTime: c.lastTime,
+      turnoverRate: c.turnoverRate, fund: c.fund, floatCap: c.floatCap, sealType: c.sealType,
+      narrative: driveNarrative(c),
+      tiers: t ? t.tiers : [], axis: t ? t.axis : [], ma5: t ? t.ma5 : '',
+      failed: c.failed || [], triggers: c.triggers || [], scoreItems: c.scoreItems || [],
+      lhbEval: c.lhbEval || { have: false },
+    };
+  });
 };
 (function LIVE_PIPELINE_IMPL() {
   var UT = '7eea3edcaed734bea9cbfc24409ed989';
