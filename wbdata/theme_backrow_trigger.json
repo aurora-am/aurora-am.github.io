@@ -1,101 +1,37 @@
 {
-  "seq": 56,
-  "asOf": "2026-12-18 13:00:00",
-  "date": "2026-12-18",
+  "seq": 57,
+  "asOf": "2026-12-21 15:01:00",
+  "date": "2026-12-21",
   "boards": [
     {
-      "bk": "BK1740",
-      "name": "久不分红",
-      "type": "concept",
-      "count": 20,
-      "addedCount": 2,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1690",
-      "name": "基金增仓",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1716",
-      "name": "反转股",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0668",
-      "name": "医疗器械概念",
-      "type": "concept",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1765",
-      "name": "自由贸易港",
-      "type": "concept",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1193",
-      "name": "海南自贸",
-      "type": "concept",
-      "count": 13,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0428",
-      "name": "电力",
+      "bk": "HY:通信设备",
+      "name": "通信设备",
       "type": "industry",
-      "count": 4,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0615",
-      "name": "中药概念",
-      "type": "concept",
       "count": 3,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0675",
-      "name": "病毒防治",
-      "type": "concept",
-      "count": 2,
+      "bk": "BK1238",
+      "name": "IT服务Ⅱ",
+      "type": "industry",
+      "count": 8,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0664",
-      "name": "婴童概念",
-      "type": "concept",
-      "count": 3,
+      "bk": "BK0737",
+      "name": "软件开发",
+      "type": "industry",
+      "count": 12,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "BK0808",
-      "name": "军民融合",
-      "type": "concept",
-      "count": 2,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK0838",
-      "name": "东北振兴",
-      "type": "concept",
-      "count": 2,
+      "bk": "HY:专用设备",
+      "name": "专用设备",
+      "type": "industry",
+      "count": 5,
       "addedCount": 1,
       "firstIgnite": true
     }
