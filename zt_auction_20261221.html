@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封板质量竞价筛选 · 2026-12-21</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ec;--red:#c62828;--green:#15803d;--amber:#9a6700;--soft:#fff7e6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:0 auto;padding:24px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:.08em}h1{font-size:23px;margin:6px 0 12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}.metric b{display:block;font-size:23px;line-height:1.25}.metric span{color:var(--muted);font-size:12px}.note{color:var(--muted);font-size:13px;margin:12px 0 0}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;border-collapse:collapse;min-width:790px;font-size:14px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}th{background:#f8fafc;color:#475467;font-size:12px}.up{color:var(--red);font-weight:700}.down{color:var(--green);font-weight:700}.no{color:#344054;font-weight:700}.queue{color:var(--amber);font-weight:700}.total{margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:9px;font-weight:700;font-size:16px}details{margin-top:12px}summary{cursor:pointer;color:#344054;font-weight:600}.fail{color:var(--amber)}
+</style>
+</head>
+<body><main>
+<section class="card">
+<div class="eyebrow">A股 · 集合竞价复盘 · 交易日 2026-12-21（周一）</div>
+<h1>封板质量 → 隔夜溢价确定性</h1>
+<div class="summary">
+<div class="metric"><b>50</b><span>上一交易日涨停池</span></div>
+<div class="metric"><b>3</b><span>全条件候选</span></div>
+<div class="metric"><b class="down">0</b><span>可打</span></div>
+</div>
+<p class="note">基准：2026-12-18 涨停池（50 只，封流比 ≥2% 有 6 只），全条件后仅 3 只。最高封流比茂硕电源 12.04%，但今日低开 −1.87%，现价继续走弱；峨眉山Ａ高开 +9.89% 但未精确等于涨停价，按规则不打；海能达一字涨停，仅能排板。无一只同时满足「竞价 0%~+4% 且封流比 ≥5%」。</p>
+</section>
+<section class="card">
+<div class="scroll"><table>
+<thead><tr><th>代码</th><th>名称</th><th>封流比%</th><th>首次封板</th><th>连板</th><th>昨日封单(亿)</th><th>今日竞价涨幅</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>002660</td><td>茂硕电源</td><td>12.04</td><td>09:30:00</td><td>2</td><td>3.35</td><td class="down">−1.87%</td><td class="no">不打</td></tr>
+<tr><td>000888</td><td>峨眉山Ａ</td><td>2.99</td><td>09:32:39</td><td>1</td><td>2.35</td><td class="up">+9.89%</td><td class="no">不打</td></tr>
+<tr><td>002583</td><td>海能达</td><td>2.26</td><td>09:25:00</td><td>2</td><td>2.97</td><td class="up">+10.05%</td><td class="queue">不打；排板，成交概率低</td></tr>
+</tbody></table></div>
+<div class="total">总候选 3 只，可打 0 只</div>
+<details>
+<summary>竞价明细与数据状态</summary>
+<p class="note">002660 茂硕电源：今开 7.87，昨收 8.02，现价 7.26；截至 09:41:03 累计成交 1.70 亿元，换手估算 6.13%。竞价低开，现价低于竞价价。</p>
+<p class="note">000888 峨眉山Ａ：今开 16.44，昨收 14.96，现价 16.38；截至 09:41:03 累计成交 11.66 亿元，换手估算 14.79%。今开 16.44 低于涨停价 16.46，非精确一字；竞价涨幅超过 +7% 规则线。</p>
+<p class="note">002583 海能达：今开 11.28，昨收 10.25，现价 11.28；截至 09:41:03 累计成交 1.32 亿元，换手估算 1.00%。今开精确等于涨停价 11.28，属一字。</p>
+<p class="note fail">东财 stock_zh_a_spot_em 获取失败（RemoteDisconnected）；上表竞价涨幅以新浪 09:41:03 快照中的今开与昨收计算，非缺失。成交额为盘中累计值，不是纯竞价额，换手率仅为累计额 ÷ 流通市值的估算。3 只名称均经新浪核对，无错位。</p>
+</details>
+<p class="note">封流比 = 封板资金 ÷ 流通市值 × 100。筛选门槛：封流比 ≥ 2.0%、炸板次数 = 0、首次封板 ≤ 10:00:00、连板数 ≤ 3；按封流比降序取前 5，实际合格 3 只，未放宽或凑数。</p>
+</section>
+</body></html>
