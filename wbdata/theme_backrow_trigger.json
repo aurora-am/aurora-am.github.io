@@ -1,37 +1,29 @@
 {
-  "seq": 57,
-  "asOf": "2026-12-21 15:01:00",
-  "date": "2026-12-21",
+  "seq": 62,
+  "asOf": "2026-12-24 15:01:00",
+  "date": "2026-12-24",
   "boards": [
-    {
-      "bk": "HY:通信设备",
-      "name": "通信设备",
-      "type": "industry",
-      "count": 3,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
-    {
-      "bk": "BK1238",
-      "name": "IT服务Ⅱ",
-      "type": "industry",
-      "count": 8,
-      "addedCount": 1,
-      "firstIgnite": true
-    },
     {
       "bk": "BK0737",
       "name": "软件开发",
       "type": "industry",
-      "count": 12,
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     },
     {
-      "bk": "HY:专用设备",
-      "name": "专用设备",
+      "bk": "HY:计算机设",
+      "name": "计算机设",
       "type": "industry",
-      "count": 5,
+      "count": 2,
+      "addedCount": 1,
+      "firstIgnite": true
+    },
+    {
+      "bk": "HY:照明设备",
+      "name": "照明设备",
+      "type": "industry",
+      "count": 2,
       "addedCount": 1,
       "firstIgnite": true
     }
