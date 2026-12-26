@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>龙头决策</title>
+<style>
+:root{
+  --bg:#f0f4f8; --bg-grad:linear-gradient(135deg,#f0f4f8 0%,#e3edf5 100%);
+  --card-bg:rgba(255,255,255,.92); --card-border:#d8e2ee;
+  --sidebar-bg:rgba(255,255,255,.95); --sidebar-active:#1a73e8; --sidebar-active-bg:#e8f0fe;
+  --text:#1a1a2e; --text-secondary:#5a6a7e; --text-light:#94a3b8;
+  --primary:#1a73e8; --primary-light:#e8f0fe; --primary-dark:#1557b0;
+  --red:#e34d59; --red-light:#fde8e8; --green:#1aad5e; --green-light:#e8f8ef;
+  --orange:#f59e0b; --orange-light:#fef3e0; --gray:#6b7280; --gray-light:#f3f4f6;
+  --shadow:0 2px 12px rgba(26,115,232,.08); --radius:12px; --radius-sm:8px;
+  --topbar-bg:linear-gradient(135deg,#1a73e8 0%,#1557b0 100%);
+  --input-bg:#fff; --input-border:#d8e2ee;
+}
+body.dark{
+  --bg:#0d1117; --bg-grad:linear-gradient(135deg,#0d1117 0%,#161b22 100%);
+  --card-bg:rgba(22,27,34,.92); --card-border:#30363d;
+  --sidebar-bg:rgba(13,17,23,.95); --sidebar-active:#4995ff; --sidebar-active-bg:rgba(26,115,232,.15);
+  --text:#e6edf3; --text-secondary:#8b949e; --text-light:#6e7681;
+  --primary:#4995ff; --primary-light:rgba(73,149,255,.12); --primary-dark:#2f81f7;
+  --red:#ff6b6b; --red-light:rgba(255,107,107,.12); --green:#3fb950; --green-light:rgba(63,185,80,.12);
+  --orange:#f0883e; --orange-light:rgba(240,136,62,.12);
+  --shadow:0 2px 12px rgba(0,0,0,.3); --topbar-bg:linear-gradient(135deg,#161b22 0%,#0d1117 100%);
+  --input-bg:#161b22; --input-border:#30363d;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg-grad);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.app-layout{display:flex;height:100vh;overflow:hidden}
+.topbar{position:absolute;top:0;left:0;right:0;height:56px;background:var(--topbar-bg);color:#fff;padding:0 18px;
+  display:flex;align-items:center;justify-content:space-between;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar-left,.topbar-right{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar-title{font-size:16px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+.topbar-date{font-size:12px;opacity:.9;white-space:nowrap}
+.topbar-btn{display:flex;align-items:center;gap:4px;padding:6px 10px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.topbar-btn:hover{background:rgba(255,255,255,.2)}
+.sidebar{width:180px;flex-shrink:0;background:var(--sidebar-bg);border-right:1px solid var(--card-border);
+  margin-top:56px;overflow-y:auto;padding:8px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;font-size:13px;
+  color:var(--text-secondary);border-left:3px solid transparent;transition:all .2s;white-space:nowrap}
+.nav-item:hover{background:var(--gray-light)}
+.nav-item.active{background:var(--sidebar-active-bg);color:var(--sidebar-active);border-left-color:var(--sidebar-active);font-weight:600}
+.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-sub{font-size:11px;color:var(--text-light);margin-left:auto}
+.main-content{flex:1;margin-top:56px;overflow-y:auto;padding:16px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.card-head h2{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.card-head .hint{font-size:11.5px;color:var(--text-secondary);font-weight:400}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-blue{background:var(--primary-light);color:var(--primary);border:1px solid var(--primary)}
+.b-red{background:var(--red-light);color:var(--red)} .b-green{background:var(--green-light);color:var(--green)}
+.b-orange{background:var(--orange-light);color:var(--orange)} .b-gray{background:var(--gray-light);color:var(--gray)}
+.hero{background:linear-gradient(135deg,var(--primary-light),var(--card-bg));border:1px solid var(--primary);
+  border-radius:var(--radius);padding:13px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.hero .lead{font-size:16px;font-weight:700;color:var(--primary);margin-bottom:4px}
+.hero .why{font-size:12.5px;color:var(--text-secondary);line-height:1.7}
+.hero .kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.hero .kpi{background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;padding:4px 10px;font-size:12px}
+.hero .kpi b{color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--text-secondary);font-weight:600;background:var(--gray-light);padding:8px 9px;border-bottom:1px solid var(--card-border);white-space:nowrap}
+td{padding:8px 9px;border-bottom:1px solid var(--card-border);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto;border:1px solid var(--card-border);border-radius:var(--radius-sm)}
+.u{color:var(--red);font-weight:700}.d{color:var(--green);font-weight:700}.p{color:var(--primary);font-weight:700}.o{color:var(--orange);font-weight:700}
+.mini{font-size:11px;color:var(--text-secondary)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:2px 9px;border-radius:10px;background:var(--gray-light);color:var(--text-secondary)}
+.chip.hot{background:var(--red-light);color:var(--red)} .chip.cool{background:var(--green-light);color:var(--green)}
+.chip.warn{background:var(--orange-light);color:var(--orange)}
+.grid2,.grid3{display:grid;gap:12px}.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}
+.node{background:var(--gray-light);border:1px solid var(--card-border);border-radius:8px;padding:5px 10px;font-size:12px}
+.node.core{background:var(--red-light);border-color:var(--red);color:var(--red);font-weight:700}
+.node.sub{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.flowline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.arrow{color:var(--text-light);font-weight:700}
+.tl{border-left:2px solid var(--card-border);margin-left:6px;padding-left:13px}
+.tl .ev{position:relative;padding:0 0 9px;font-size:12.5px}
+.tl .ev:before{content:"";position:absolute;left:-18px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--primary);border:2px solid var(--card-bg)}
+.tl .ev.hot:before{background:var(--red)} .tl .ev.warn:before{background:var(--orange)}
+.tl .tm{font-weight:700;margin-right:6px}
+.tool{background:var(--gray-light);border:1px dashed var(--card-border);border-radius:var(--radius-sm);padding:10px 12px;margin-top:9px;font-size:12.5px}
+.tool input,.tool select{font:inherit;font-size:12.5px;border:1px solid var(--input-border);border-radius:6px;padding:5px 8px;background:var(--input-bg);color:var(--text)}
+.tool button{font:inherit;font-size:12px;font-weight:600;border:0;background:var(--primary);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;margin-left:6px}
+.out{margin-top:8px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.7}
+/* 持仓录入与四档区间高亮 */
+.tool.entry{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tool.entry input,.tool.entry select{margin-left:0}
+.tool.entry button{margin-left:0}
+.hold-card{margin-top:10px;border:1px solid var(--card-border);border-radius:var(--radius-sm);padding:12px;background:var(--card-bg)}
+.hc-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.hc-name{font-size:17px;font-weight:800}
+.hc-code{font-size:12.5px;color:var(--text-light);font-weight:600}
+.hc-now{font-size:12.5px;font-weight:700}
+.hc-right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hc-btn{font:inherit;font-size:11px;border:1px solid var(--card-border);background:var(--gray-light);color:var(--text-secondary);border-radius:5px;padding:3px 8px;cursor:pointer}
+.hc-btn:hover{border-color:var(--primary);color:var(--primary)}
+.hc-expect{background:var(--gray-light);border:1px dashed var(--card-border);border-radius:8px;padding:9px 12px;margin:9px 0}
+.hc-expect .eh{font-size:13px;color:var(--text-secondary)}
+.hc-expect .ev{font-size:13px;font-weight:800;color:var(--text);margin:0 6px}
+.hc-expect .ed{font-size:12px;color:var(--text-secondary);margin-top:4px}
+.zone{border:1.5px solid var(--card-border);border-radius:10px;padding:10px 12px;background:var(--card-bg);transition:background .25s,border-color .25s}
+.zone .z-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.zone .z-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zone .z-title{font-size:13px;font-weight:800}
+.zone .z-act{font-size:13px;font-weight:600;padding:0;background:none;border:0}
+.zone .z-score{font-size:13px;font-weight:800;line-height:1}
+.zone .z-range{font-size:13px;font-weight:800;margin:4px 0 3px}
+.zone .mini{font-size:12px}
+.zone.z20 .z-title,.zone.z20 .z-score{color:var(--red)}
+.zone.z10 .z-title,.zone.z10 .z-score{color:var(--primary)}
+.zone.z5 .z-title,.zone.z5 .z-score{color:var(--orange)}
+.zone.z0 .z-title,.zone.z0 .z-score{color:var(--green)}
+.zone.z20.hit{background:rgba(227,77,89,.3);border-color:rgba(227,77,89,.3)}
+.zone.z10.hit{background:rgba(26,115,232,.3);border-color:rgba(26,115,232,.3)}
+.zone.z5.hit{background:rgba(245,158,11,.3);border-color:rgba(245,158,11,.3)}
+.zone.z0.hit{background:rgba(26,173,94,.3);border-color:rgba(26,173,94,.3)}
+body.dark .zone.z20.hit{background:rgba(255,107,107,.3);border-color:rgba(255,107,107,.3)}
+body.dark .zone.z10.hit{background:rgba(73,149,255,.3);border-color:rgba(73,149,255,.3)}
+body.dark .zone.z5.hit{background:rgba(240,136,62,.3);border-color:rgba(240,136,62,.3)}
+body.dark .zone.z0.hit{background:rgba(63,185,80,.3);border-color:rgba(63,185,80,.3)}
+.mb-group{margin-top:10px;border:1px solid var(--card-border);border-radius:10px;overflow:hidden}
+.mb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--gray-light);border-bottom:1px solid var(--card-border)}
+.mb-rank{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:var(--primary);color:#fff;font-size:12px;font-weight:800;flex:0 0 auto}
+.mb-group:first-child .mb-rank{background:var(--red)}
+.mb-title{font-size:14.5px;font-weight:800}
+.mb-fund{margin-left:auto;font-size:13px;font-weight:800;white-space:nowrap}
+.mb-scroll{overflow-x:auto}
+.mb-expand{display:block;width:100%;margin-top:10px;padding:9px 12px;font:inherit;font-size:12.5px;font-weight:700;border:1px dashed var(--primary);border-radius:8px;background:var(--card-bg);color:var(--primary);cursor:pointer}
+.mb-expand:hover{background:var(--primary-light)}
+.mb-late{font-size:10.5px;color:var(--text-light);margin-left:3px}
+.mb-scores{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 12px;background:var(--card-bg);border-bottom:1px solid var(--card-border);font-size:12px;color:var(--text-secondary)}
+.mb-scores .score-item b{font-size:14px;color:var(--text);margin-left:3px}
+.mb-scores .mini{font-size:11px}
+.mb-grid{display:grid;grid-template-columns:108px minmax(110px,1fr) 62px 52px 74px 66px 60px 76px 76px 72px;gap:8px;align-items:center;padding:6px 12px;min-width:860px}
+.mb-cols{background:var(--card-bg);border-bottom:1px solid var(--card-border);font-size:11px;color:var(--text-secondary);font-weight:600}
+.mb-row{border-bottom:1px dashed var(--card-border);background:var(--card-bg);font-size:12.5px}
+.mb-row:last-child{border-bottom:none}
+.mb-cell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-name{font-size:13.5px;font-weight:800;line-height:1.2}
+.mb-code{font-size:11px;color:var(--text-light)}
+.mb-chart{height:40px;line-height:0}
+.mb-chart svg{width:100%;height:40px;display:block}
+.mb-pct{font-size:13.5px;font-weight:800}
+.mb-num{font-weight:700}
+.lh-legend{font-size:11.5px;color:var(--text-secondary);margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.lh-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.lh-dot.hi{background:var(--red)} .lh-dot.sec{background:var(--orange)} .lh-dot.cy{background:var(--primary)}
+.lh-wrap{position:relative;overflow-x:auto;border:1px solid var(--card-border);border-radius:var(--radius-sm);background:var(--card-bg)}
+.lh-svg{display:block;width:100%;min-width:920px;height:auto;aspect-ratio:1000/286;cursor:crosshair}
+.lh-tipbox{position:absolute;pointer-events:none;z-index:5;display:none;background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius-sm);box-shadow:0 6px 22px rgba(0,0,0,.18);padding:9px 11px;font-size:11.5px;min-width:196px;max-width:268px;line-height:1.5}
+.lh-td{font-weight:800;font-size:12px;color:var(--text);padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed var(--card-border);display:flex;justify-content:space-between;gap:8px}
+.lh-td span{font-weight:600;font-size:11px;color:var(--text-secondary)}
+.lh-tr{margin-top:4px;color:var(--text-secondary);display:flex;align-items:center;gap:4px}
+.lh-tr b{color:var(--text);font-size:12px}
+.lh-tn{color:var(--text-secondary);padding-left:12px;font-size:11px;word-break:break-all}
+.lh-note{font-size:11.5px;color:var(--text-secondary);margin-top:8px;line-height:1.7}
+.seal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.seal-grid .tw td{white-space:nowrap;height:38px;vertical-align:middle}
+.seal-grid .tw th{white-space:nowrap}
+.risk-box{margin-top:10px;border:1px solid var(--orange);background:var(--orange-light);border-radius:var(--radius-sm);padding:8px 11px;font-size:12px;line-height:1.6}
+.risk-head{font-weight:800;color:var(--text);margin-bottom:4px}
+.risk-row{display:flex;gap:7px;align-items:baseline;margin-top:3px}
+.risk-tag{flex-shrink:0;font-size:11px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:0 5px}
+.risk-txt{color:var(--text-secondary)}
+.alert{background:var(--orange-light);border:1px solid var(--orange);color:var(--text);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px}
+.foot{font-size:11.5px;color:var(--text-secondary);padding:6px 2px 20px;line-height:1.75}
+@media(max-width:900px){.grid2,.grid3,.seal-grid{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .app-layout{display:block;height:auto;overflow:visible}
+  .topbar{position:sticky;top:0;z-index:30;height:auto;min-height:52px;padding:8px 12px;flex-wrap:wrap;gap:6px}
+  .topbar-title{font-size:16px}
+  .topbar-date{font-size:10.5px;white-space:normal;max-width:100%}
+  .topbar-right .btn-text{display:none}
+  .topbar-right .topbar-btn{font-size:11px;padding:4px 8px}
+  .sidebar{width:100%;margin-top:0;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--card-border);padding:0;-webkit-overflow-scrolling:touch}
+  .nav-item{padding:10px 13px;border-left:0;border-bottom:2px solid transparent;flex:0 0 auto}
+  .nav-item.active{border-bottom-color:var(--sidebar-active)}
+  .nav-sub{display:none}
+  .main-content{margin-top:0;overflow:visible;padding:10px}
+  .hero{padding:11px 12px}
+  .hero .lead{font-size:14px}
+  .hero .why{font-size:11.5px}
+  .hero .kpi{font-size:11px;padding:3px 7px}
+  .card{padding:11px 12px;margin-bottom:10px;border-radius:10px}
+  .card-head{align-items:flex-start;flex-direction:column;gap:3px}
+  .card-head .hint{font-size:11px}
+  table{font-size:11.5px}
+  th,td{padding:6px 6px}
+  .seal-grid .tw td{white-space:nowrap;height:36px;font-size:11px;padding:5px 5px}
+  .seal-grid .tw th{font-size:10.5px;padding:6px 5px}
+  .lh-legend{gap:10px;font-size:11px}
+  .lh-tipbox{max-width:220px;min-width:170px;font-size:11px}
+  .risk-box{padding:8px 9px;font-size:11.5px}
+  .risk-row{align-items:flex-start}
+  .risk-txt{word-break:break-word}
+  .tw,.mb-scroll,.lh-wrap{-webkit-overflow-scrolling:touch}
+  .mb-head,.mb-scores{padding:7px 9px}
+  .mb-grid{padding:6px 9px;gap:6px}
+  .foot{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-title">龙头决策</div>
+    <span class="topbar-date">12/25 收盘定格</span>
+  </div>
+  <div class="topbar-right">
+    <span class="topbar-btn" style="cursor:default"><span style="color:#7CFFB2">●</span> 腾讯+东财 · 实取快照</span>
+    <button class="topbar-btn" onclick="toggleDark()" id="darkBtn">🌙 <span class="btn-text">关灯</span></button>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-item active" data-p="open"><span class="nav-icon">🌅</span> 开盘决策<span class="nav-sub">竞价台</span></div>
+    <div class="nav-item" data-p="intraday"><span class="nav-icon">⚡</span> 盘中判断<span class="nav-sub">含持仓</span></div>
+    <div class="nav-item" data-p="review"><span class="nav-icon">📝</span> 复盘总结<span class="nav-sub">12/25</span></div>
+  </nav>
+
+  <div class="main-content">
+
+<div class="page active" id="p-open">
+  <div class="hero">
+    <div class="lead" id="liveLead">12/25 收盘定格 · 上证 3557.74 -0.72% · 深成 10310.05 -1.60% · 创业板 2189.33 -2.18%</div>
+    <div class="why" id="liveWhy">成交 1.2 万亿（+282.0 亿） · 涨停 24 / 炸板 15 / 封板率 61.5% · 上涨 713 / 下跌 4449（13.8%） · 定性：地量 · 普跌 · 接力中性 · 最高 4 板（广东鸿图）</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>🎯 12/28 开盘决策清单 <span class="hint">基于 12/25 收盘定格 · 按主线延续优先级排列 · 09:25 起按竞价逐条验证</span></h2>
+      <span class="badge b-orange">[待 09:25 竞价验证]</span></div>
+    <div class="tw"><table>
+      <thead><tr><th>角色</th><th>标的</th><th>昨收→竞价/现价</th><th>全天成交额</th>
+      <th>封单额 · 封板时间</th><th>情绪 · 消息面</th><th>12/28 条件式动作</th></tr></thead>
+      <tbody id="execBody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>🌡 情绪与消息面板 <span class="hint">隔夜外盘 / 重要消息 / 赚钱效应</span></h2></div>
+    <div class="chips" id="emoChips"></div>
+    <div id="outerBox"></div>
+    <div class="tw" style="margin-top:10px"><table>
+      <thead><tr><th>重要消息面</th><th>时间 / 来源</th><th>性质</th></tr></thead>
+      <tbody id="newsBody"></tbody>
+    </table></div>
+    <div id="effectBox"></div>
+    <div class="seal-grid">
+      <div class="tw"><table>
+        <thead><tr><th>涨停封单 TOP5 · 参照</th><th>连板</th><th>封单额</th><th>口径</th></tr></thead>
+        <tbody id="sealBody"></tbody>
+      </table></div>
+      <div class="tw"><table>
+        <thead><tr><th>跌停封单 TOP5 · 风险</th><th>封死时间</th><th>封单额</th><th>口径</th></tr></thead>
+        <tbody id="dtSealBody"></tbody>
+      </table></div>
+    </div>
+    <div class="risk-box" id="riskBox"></div>
+    
+  </div>
+</div>
+<script>
+const SNAP_DATA = {"snaps": [{"date": "20261225", "data_date": "20261225", "requested_date": "20261226", "mode": "archive", "round": "ARCHIVE", "captured_at": "2026-12-26 22:22:55", "quote_time": "20261225161430", "qdate": "20261225", "gate_ok": true, "gate_reason": "", "replay": true, "emotion": {"zt_count": 24, "zb_count": 15, "seal_rate": 61.5, "max_lbc": 4, "top_lbc_name": "广东鸿图", "lb_count": 7, "ladder": [{"lbc": 4, "count": 1, "stocks": [{"code": "002101", "name": "广东鸿图", "fund_yi": 2.19, "fbt": "09:25:00", "zbc": 0, "hybk": "汽车零部"}]}, {"lbc": 3, "count": 2, "stocks": [{"code": "002104", "name": "恒宝股份", "fund_yi": 1.57, "fbt": "09:25:00", "zbc": 2, "hybk": "通信设备"}, {"code": "603221", "name": "爱丽家居", "fund_yi": 0.33, "fbt": "09:35:33", "zbc": 4, "hybk": "家居用品"}]}, {"lbc": 2, "count": 4, "stocks": [{"code": "000985", "name": "大庆华科", "fund_yi": 3.37, "fbt": "09:30:00", "zbc": 1, "hybk": "炼化及贸"}, {"code": "002212", "name": "天融信", "fund_yi": 2.65, "fbt": "09:30:15", "zbc": 0, "hybk": "软件开发"}, {"code": "600579", "name": "中化装备", "fund_yi": 0.8, "fbt": "14:13:44", "zbc": 0, "hybk": "专用设备"}, {"code": "600293", "name": "三峡新材", "fund_yi": 0.47, "fbt": "09:32:02", "zbc": 0, "hybk": "玻璃玻纤"}]}], "first_board_top": [{"code": "600392", "name": "盛和资源", "fund_yi": 1.7}, {"code": "603232", "name": "格尔软件", "fund_yi": 1.06}, {"code": "002235", "name": "安妮股份", "fund_yi": 0.82}], "top_seal": [{"code": "000985", "name": "大庆华科", "fund_yi": 3.37, "lbc": 2}, {"code": "002212", "name": "天融信", "fund_yi": 2.65, "lbc": 2}, {"code": "002101", "name": "广东鸿图", "fund_yi": 2.19, "lbc": 4}, {"code": "600392", "name": "盛和资源", "fund_yi": 1.7, "lbc": 1}, {"code": "002104", "name": "恒宝股份", "fund_yi": 1.57, "lbc": 3}], "zt_list": [{"code": "000985", "name": "大庆华科", "lbc": 2, "price": 18.55, "fund_yi": 3.37}, {"code": "002212", "name": "天融信", "lbc": 2, "price": 8.47, "fund_yi": 2.65}, {"code": "002101", "name": "广东鸿图", "lbc": 4, "price": 10.66, "fund_yi": 2.19}, {"code": "600392", "name": "盛和资源", "lbc": 1, "price": 15.65, "fund_yi": 1.7}, {"code": "002104", "name": "恒宝股份", "lbc": 3, "price": 13.43, "fund_yi": 1.57}, {"code": "603232", "name": "格尔软件", "lbc": 1, "price": 24.62, "fund_yi": 1.06}, {"code": "002235", "name": "安妮股份", "lbc": 1, "price": 7.26, "fund_yi": 0.82}, {"code": "600579", "name": "中化装备", "lbc": 2, "price": 7.29, "fund_yi": 0.8}, {"code": "603138", "name": "海量数据", "lbc": 1, "price": 14.33, "fund_yi": 0.78}, {"code": "002645", "name": "华宏科技", "lbc": 1, "price": 13.54, "fund_yi": 0.67}, {"code": "603906", "name": "龙蟠科技", "lbc": 1, "price": 14.91, "fund_yi": 0.66}, {"code": "002439", "name": "启明星辰", "lbc": 1, "price": 17.41, "fund_yi": 0.61}, {"code": "600120", "name": "浙江东方", "lbc": 1, "price": 4.77, "fund_yi": 0.55}, {"code": "002474", "name": "榕基软件", "lbc": 1, "price": 6.31, "fund_yi": 0.51}, {"code": "600293", "name": "三峡新材", "lbc": 2, "price": 3.33, "fund_yi": 0.47}, {"code": "002889", "name": "东方嘉盛", "lbc": 1, "price": 18.33, "fund_yi": 0.47}, {"code": "600868", "name": "梅雁吉祥", "lbc": 1, "price": 2.63, "fund_yi": 0.39}, {"code": "002702", "name": "海欣食品", "lbc": 1, "price": 5.17, "fund_yi": 0.34}, {"code": "603221", "name": "爱丽家居", "lbc": 3, "price": 18.77, "fund_yi": 0.33}, {"code": "002012", "name": "凯恩股份", "lbc": 1, "price": 5.7, "fund_yi": 0.29}, {"code": "600152", "name": "维科技术", "lbc": 1, "price": 7.07, "fund_yi": 0.27}, {"code": "600058", "name": "五矿发展", "lbc": 1, "price": 8.36, "fund_yi": 0.19}, {"code": "300340", "name": "科恒股份", "lbc": 1, "price": 8.21, "fund_yi": 0.17}, {"code": "002882", "name": "金龙羽", "lbc": 1, "price": 21.02, "fund_yi": 0.11}], "zt_detail": [{"code": "002101", "name": "广东鸿图", "lbc": 4, "pct": 10.01, "fbt": "09:25:00", "lbt": "09:25:00", "zbc": 0, "price": 10.66, "turnover": 2.2064003944396973, "amount_yi": 1.56, "fund_yi": 2.19, "hybk": "汽车零部"}, {"code": "002104", "name": "恒宝股份", "lbc": 3, "pct": 9.99, "fbt": "09:25:00", "lbt": "09:42:33", "zbc": 2, "price": 13.43, "turnover": 25.65619468688965, "amount_yi": 20.73, "fund_yi": 1.57, "hybk": "通信设备"}, {"code": "002889", "name": "东方嘉盛", "lbc": 1, "pct": 10.02, "fbt": "09:25:00", "lbt": "09:37:42", "zbc": 2, "price": 18.33, "turnover": 16.533458709716797, "amount_yi": 7.57, "fund_yi": 0.47, "hybk": "物流"}, {"code": "000985", "name": "大庆华科", "lbc": 2, "pct": 10.02, "fbt": "09:30:00", "lbt": "09:30:48", "zbc": 1, "price": 18.55, "turnover": 10.895869255065918, "amount_yi": 2.62, "fund_yi": 3.37, "hybk": "炼化及贸"}, {"code": "600868", "name": "梅雁吉祥", "lbc": 1, "pct": 10.04, "fbt": "09:30:02", "lbt": "10:01:20", "zbc": 1, "price": 2.63, "turnover": 6.657292366027832, "amount_yi": 3.32, "fund_yi": 0.39, "hybk": "电力"}, {"code": "002212", "name": "天融信", "lbc": 2, "pct": 10.0, "fbt": "09:30:15", "lbt": "09:30:15", "zbc": 0, "price": 8.47, "turnover": 9.484016418457031, "amount_yi": 9.37, "fund_yi": 2.65, "hybk": "软件开发"}, {"code": "600392", "name": "盛和资源", "lbc": 1, "pct": 9.98, "fbt": "09:30:27", "lbt": "10:03:30", "zbc": 2, "price": 15.65, "turnover": 5.479127407073975, "amount_yi": 14.95, "fund_yi": 1.7, "hybk": "小金属"}, {"code": "603138", "name": "海量数据", "lbc": 1, "pct": 9.98, "fbt": "09:31:07", "lbt": "09:38:37", "zbc": 1, "price": 14.33, "turnover": 6.296533107757568, "amount_yi": 2.62, "fund_yi": 0.78, "hybk": "软件开发"}, {"code": "600293", "name": "三峡新材", "lbc": 2, "pct": 9.9, "fbt": "09:32:02", "lbt": "09:32:02", "zbc": 0, "price": 3.33, "turnover": 8.790245056152344, "amount_yi": 3.35, "fund_yi": 0.47, "hybk": "玻璃玻纤"}, {"code": "600058", "name": "五矿发展", "lbc": 1, "pct": 10.0, "fbt": "09:32:46", "lbt": "10:07:52", "zbc": 2, "price": 8.36, "turnover": 1.913425326347351, "amount_yi": 1.7, "fund_yi": 0.19, "hybk": "贸易Ⅱ"}, {"code": "002702", "name": "海欣食品", "lbc": 1, "pct": 10.0, "fbt": "09:33:06", "lbt": "10:23:54", "zbc": 2, "price": 5.17, "turnover": 15.580648422241211, "amount_yi": 3.65, "fund_yi": 0.34, "hybk": "食品加工"}, {"code": "603221", "name": "爱丽家居", "lbc": 3, "pct": 10.02, "fbt": "09:35:33", "lbt": "09:57:24", "zbc": 4, "price": 18.77, "turnover": 11.552865982055664, "amount_yi": 5.08, "fund_yi": 0.33, "hybk": "家居用品"}, {"code": "002012", "name": "凯恩股份", "lbc": 1, "pct": 10.04, "fbt": "09:46:12", "lbt": "09:46:12", "zbc": 0, "price": 5.7, "turnover": 2.2525291442871094, "amount_yi": 0.59, "fund_yi": 0.29, "hybk": "造纸"}, {"code": "002474", "name": "榕基软件", "lbc": 1, "pct": 9.93, "fbt": "09:46:39", "lbt": "10:16:06", "zbc": 2, "price": 6.31, "turnover": 19.57825469970703, "amount_yi": 6.49, "fund_yi": 0.51, "hybk": "IT服务Ⅱ"}, {"code": "002439", "name": "启明星辰", "lbc": 1, "pct": 9.98, "fbt": "09:51:27", "lbt": "13:51:39", "zbc": 6, "price": 17.41, "turnover": 18.48290252685547, "amount_yi": 23.04, "fund_yi": 0.61, "hybk": "软件开发"}, {"code": "603906", "name": "龙蟠科技", "lbc": 1, "pct": 10.04, "fbt": "10:13:06", "lbt": "10:17:18", "zbc": 1, "price": 14.91, "turnover": 8.213961601257324, "amount_yi": 7.81, "fund_yi": 0.66, "hybk": "电池"}, {"code": "002235", "name": "安妮股份", "lbc": 1, "pct": 10.0, "fbt": "10:27:33", "lbt": "13:42:15", "zbc": 1, "price": 7.26, "turnover": 15.780763626098633, "amount_yi": 6.11, "fund_yi": 0.82, "hybk": "造纸"}, {"code": "600120", "name": "浙江东方", "lbc": 1, "pct": 9.91, "fbt": "10:34:06", "lbt": "13:08:00", "zbc": 2, "price": 4.77, "turnover": 6.402382850646973, "amount_yi": 10.19, "fund_yi": 0.55, "hybk": "多元金融"}, {"code": "002645", "name": "华宏科技", "lbc": 1, "pct": 9.99, "fbt": "10:46:15", "lbt": "13:00:15", "zbc": 1, "price": 13.54, "turnover": 9.319881439208984, "amount_yi": 8.37, "fund_yi": 0.67, "hybk": "环境治理"}, {"code": "002882", "name": "金龙羽", "lbc": 1, "pct": 9.99, "fbt": "10:46:42", "lbt": "10:46:42", "zbc": 0, "price": 21.02, "turnover": 6.761868476867676, "amount_yi": 3.4, "fund_yi": 0.11, "hybk": "电网设备"}, {"code": "300340", "name": "科恒股份", "lbc": 1, "pct": 20.03, "fbt": "10:55:06", "lbt": "11:00:06", "zbc": 2, "price": 8.21, "turnover": 15.655805587768555, "amount_yi": 3.35, "fund_yi": 0.17, "hybk": "电池"}, {"code": "600152", "name": "维科技术", "lbc": 1, "pct": 9.95, "fbt": "11:04:35", "lbt": "11:04:35", "zbc": 0, "price": 7.07, "turnover": 15.446680068969727, "amount_yi": 5.49, "fund_yi": 0.27, "hybk": "电池"}, {"code": "600579", "name": "中化装备", "lbc": 2, "pct": 9.95, "fbt": "14:13:44", "lbt": "14:13:44", "zbc": 0, "price": 7.29, "turnover": 7.407960891723633, "amount_yi": 2.51, "fund_yi": 0.8, "hybk": "专用设备"}, {"code": "603232", "name": "格尔软件", "lbc": 1, "pct": 10.01, "fbt": "14:30:12", "lbt": "14:30:12", "zbc": 0, "price": 24.62, "turnover": 30.73605728149414, "amount_yi": 16.59, "fund_yi": 1.06, "hybk": "软件开发"}], "zb_list": [{"code": "000837", "name": "秦川机床"}, {"code": "601858", "name": "中国科传"}, {"code": "000795", "name": "英洛华"}, {"code": "300066", "name": "三川智慧"}, {"code": "000831", "name": "中国稀土"}, {"code": "000888", "name": "峨眉山Ａ"}, {"code": "001326", "name": "联域股份"}, {"code": "000032", "name": "深桑达Ａ"}, {"code": "601696", "name": "中银证券"}, {"code": "002553", "name": "南方精工"}, {"code": "603159", "name": "上海亚虹"}, {"code": "300341", "name": "麦克奥迪"}, {"code": "002338", "name": "奥普光电"}, {"code": "003040", "name": "楚天龙"}, {"code": "600714", "name": "金瑞矿业"}], "dt_count": 66, "top_dt_seal": [{"code": "002242", "name": "九阳股份", "fund_yi": 8.72, "lbt": "09:40:39"}, {"code": "600567", "name": "山鹰国际", "fund_yi": 4.89, "lbt": "09:25:01"}, {"code": "002607", "name": "中公教育", "fund_yi": 3.77, "lbt": "09:25:00"}, {"code": "002146", "name": "荣盛发展", "fund_yi": 2.82, "lbt": "09:25:00"}, {"code": "002432", "name": "九安医疗", "fund_yi": 2.25, "lbt": "13:42:12"}], "risk_points": [{"tag": "跌停压顶", "text": "跌停 66 家，封单前3：九阳股份 8.72亿、山鹰国际 4.89亿、中公教育 3.77亿；跌停封单未消化前不接同题材后排"}, {"tag": "封板质量", "text": "涨停 24 家 / 炸板 15 家，封板率 61.5%；封板率偏低，高位接力易炸"}, {"tag": "市场广度", "text": "上涨 713 / 下跌 4449 / 平盘 18，上涨占比 13.8%；普跌格局，追高胜率低"}, {"tag": "公告风险", "text": "标的池监管/异动公告 4 条（广东鸿图、天融信、大庆华科、恒宝股份）；高位异动需核对是否停牌核查"}]}, "minute": {"002101": {"pts": [10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66], "n": 267, "prev": 9.69}, "002104": {"pts": [13.43, 13.43, 12.98, 13.0, 13.12, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43], "n": 267, "prev": 12.21}, "002889": {"pts": [18.33, 17.83, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33], "n": 267, "prev": 16.66}, "000985": {"pts": [18.52, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55], "n": 267, "prev": 16.86}, "600868": {"pts": [2.6, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63], "n": 267, "prev": 2.39}, "002212": {"pts": [8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47], "n": 267, "prev": 7.7}, "600392": {"pts": [14.77, 15.65, 15.65, 15.65, 15.65, 15.65, 15.42, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65], "n": 267, "prev": 14.23}, "603138": {"pts": [13.03, 13.93, 14.06, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33], "n": 267, "prev": 13.03}, "600293": {"pts": [3.14, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33], "n": 267, "prev": 3.03}, "600058": {"pts": [7.6, 8.36, 8.36, 8.36, 8.36, 8.13, 8.07, 8.2, 8.17, 8.15, 8.29, 8.36, 8.33, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36], "n": 267, "prev": 7.6}, "002702": {"pts": [4.65, 5.01, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17], "n": 267, "prev": 4.7}, "603221": {"pts": [17.3, 18.5, 18.2, 18.59, 18.38, 18.4, 18.65, 18.77, 18.52, 18.65, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77], "n": 267, "prev": 17.06}, "002012": {"pts": [5.15, 5.23, 5.38, 5.5, 5.57, 5.6, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7], "n": 267, "prev": 5.18}, "002474": {"pts": [5.78, 5.95, 5.93, 5.93, 5.86, 5.86, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31], "n": 267, "prev": 5.74}, "002439": {"pts": [15.7, 16.4, 16.5, 16.58, 16.9, 16.91, 17.05, 17.27, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41], "n": 267, "prev": 15.83}, "603906": {"pts": [13.67, 13.63, 13.57, 13.62, 13.69, 13.57, 13.79, 13.99, 14.19, 14.13, 13.97, 13.93, 13.89, 14.53, 14.65, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91], "n": 267, "prev": 13.55}, "002235": {"pts": [6.51, 6.52, 6.62, 6.7, 6.74, 6.72, 6.74, 6.69, 6.72, 6.71, 6.72, 6.69, 6.65, 6.59, 6.54, 6.51, 6.47, 6.51, 6.55, 6.65, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26], "n": 267, "prev": 6.6}, "600120": {"pts": [4.35, 4.39, 4.35, 4.37, 4.36, 4.36, 4.36, 4.4, 4.4, 4.38, 4.52, 4.5, 4.45, 4.44, 4.58, 4.63, 4.6, 4.71, 4.73, 4.71, 4.72, 4.74, 4.77, 4.77, 4.77, 4.76, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77], "n": 267, "prev": 4.34}, "002645": {"pts": [12.4, 12.94, 13.01, 13.33, 13.23, 13.07, 12.97, 13.04, 13.01, 12.96, 12.93, 12.79, 12.86, 12.99, 12.88, 13.09, 12.99, 13.0, 13.1, 12.99, 13.01, 12.99, 13.04, 13.22, 13.28, 13.26, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54], "n": 267, "prev": 12.31}, "002882": {"pts": [19.14, 19.11, 19.07, 19.17, 19.29, 19.07, 19.25, 19.2, 19.24, 19.14, 19.0, 19.0, 18.96, 19.05, 19.04, 19.05, 18.88, 18.95, 18.99, 18.95, 19.01, 20.02, 19.83, 20.03, 19.89, 20.74, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02], "n": 267, "prev": 19.11}, "300340": {"pts": [6.9, 6.85, 7.41, 7.48, 7.47, 7.32, 7.47, 7.33, 7.34, 7.29, 7.27, 7.24, 7.34, 7.33, 7.34, 7.34, 7.25, 7.38, 7.49, 7.43, 7.45, 7.87, 7.87, 7.78, 7.73, 7.87, 7.85, 7.77, 7.9, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21], "n": 267, "prev": 6.84}, "600152": {"pts": [6.29, 6.27, 6.3, 6.3, 6.32, 6.28, 6.34, 6.32, 6.38, 6.36, 6.35, 6.33, 6.35, 6.38, 6.5, 6.72, 6.69, 6.7, 6.75, 6.69, 6.73, 6.73, 6.95, 7.0, 6.86, 6.93, 6.89, 6.88, 6.94, 6.98, 6.96, 7.05, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07], "n": 267, "prev": 6.43}, "600579": {"pts": [6.65, 6.59, 6.48, 6.45, 6.51, 6.67, 6.58, 6.59, 6.57, 6.57, 6.61, 6.61, 6.61, 6.72, 6.76, 6.74, 6.86, 6.9, 6.94, 6.9, 6.92, 6.96, 7.01, 7.01, 6.95, 6.97, 6.92, 6.94, 6.94, 6.9, 6.91, 6.97, 7.05, 7.03, 7.02, 7.01, 7.0, 6.96, 6.99, 6.96, 6.91, 7.01, 6.98, 6.97, 6.94, 6.96, 6.98, 6.94, 6.95, 6.97, 6.96, 6.95, 6.95, 7.02, 7.01, 6.96, 6.96, 6.95, 6.96, 6.97, 6.97, 6.97, 7.05, 7.07, 7.12, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29], "n": 267, "prev": 6.63}, "603232": {"pts": [22.31, 21.89, 22.03, 22.51, 22.62, 22.32, 22.51, 22.76, 23.24, 23.87, 23.71, 24.16, 23.72, 23.42, 23.53, 23.35, 23.61, 23.5, 23.35, 23.48, 23.49, 23.17, 23.14, 23.17, 23.2, 23.23, 23.14, 23.23, 23.33, 23.22, 23.04, 23.1, 23.08, 23.42, 23.24, 23.36, 23.36, 23.49, 23.2, 23.34, 23.56, 23.61, 23.83, 23.7, 23.93, 24.01, 23.97, 23.94, 23.93, 23.71, 23.66, 23.5, 23.58, 23.58, 23.5, 23.51, 23.6, 23.6, 23.57, 23.63, 23.84, 23.63, 23.73, 23.76, 23.63, 23.61, 23.63, 23.8, 24.01, 24.04, 24.11, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62], "n": 267, "prev": 22.38}}, "caps": {"002101": {"turnover": 2.21, "float_mv": 70.59, "total_mv": 70.66, "amount_yi": 1.56, "price": 10.66, "prev_close": 9.69, "pct": 10.01}, "002104": {"turnover": 25.66, "float_mv": 81.6, "total_mv": 95.13, "amount_yi": 20.73, "price": 13.43, "prev_close": 12.21, "pct": 9.99}, "002889": {"turnover": 16.53, "float_mv": 46.06, "total_mv": 69.23, "amount_yi": 7.57, "price": 18.33, "prev_close": 16.66, "pct": 10.02}, "000985": {"turnover": 10.9, "float_mv": 24.05, "total_mv": 24.05, "amount_yi": 2.62, "price": 18.55, "prev_close": 16.86, "pct": 10.02}, "600868": {"turnover": 6.66, "float_mv": 49.92, "total_mv": 49.92, "amount_yi": 3.32, "price": 2.63, "prev_close": 2.39, "pct": 10.04}, "002212": {"turnover": 9.48, "float_mv": 98.83, "total_mv": 99.9, "amount_yi": 9.37, "price": 8.47, "prev_close": 7.7, "pct": 10.0}, "600392": {"turnover": 5.48, "float_mv": 274.32, "total_mv": 274.32, "amount_yi": 14.95, "price": 15.65, "prev_close": 14.23, "pct": 9.98}, "603138": {"turnover": 6.3, "float_mv": 42.05, "total_mv": 42.07, "amount_yi": 2.62, "price": 14.33, "prev_close": 13.03, "pct": 9.98}, "600293": {"turnover": 8.79, "float_mv": 38.63, "total_mv": 38.63, "amount_yi": 3.35, "price": 3.33, "prev_close": 3.03, "pct": 9.9}, "600058": {"turnover": 1.91, "float_mv": 89.61, "total_mv": 89.61, "amount_yi": 1.7, "price": 8.36, "prev_close": 7.6, "pct": 10.0}, "002702": {"turnover": 15.58, "float_mv": 23.72, "total_mv": 28.73, "amount_yi": 3.65, "price": 5.17, "prev_close": 4.7, "pct": 10.0}, "603221": {"turnover": 11.55, "float_mv": 45.47, "total_mv": 45.47, "amount_yi": 5.08, "price": 18.77, "prev_close": 17.06, "pct": 10.02}, "002012": {"turnover": 2.25, "float_mv": 26.65, "total_mv": 26.65, "amount_yi": 0.59, "price": 5.7, "prev_close": 5.18, "pct": 10.04}, "002474": {"turnover": 19.58, "float_mv": 33.9, "total_mv": 39.26, "amount_yi": 6.49, "price": 6.31, "prev_close": 5.74, "pct": 9.93}, "002439": {"turnover": 18.48, "float_mv": 126.84, "total_mv": 210.9, "amount_yi": 23.04, "price": 17.41, "prev_close": 15.83, "pct": 9.98}, "603906": {"turnover": 8.21, "float_mv": 97.83, "total_mv": 117.95, "amount_yi": 7.81, "price": 14.91, "prev_close": 13.55, "pct": 10.04}, "002235": {"turnover": 15.78, "float_mv": 40.19, "total_mv": 42.08, "amount_yi": 6.11, "price": 7.26, "prev_close": 6.6, "pct": 10.0}, "600120": {"turnover": 6.4, "float_mv": 162.91, "total_mv": 162.91, "amount_yi": 10.19, "price": 4.77, "prev_close": 4.34, "pct": 9.91}, "002645": {"turnover": 9.32, "float_mv": 92.1, "total_mv": 101.97, "amount_yi": 8.37, "price": 13.54, "prev_close": 12.31, "pct": 9.99}, "002882": {"turnover": 6.76, "float_mv": 51.92, "total_mv": 91.0, "amount_yi": 3.4, "price": 21.02, "prev_close": 19.11, "pct": 9.99}, "300340": {"turnover": 15.66, "float_mv": 22.45, "total_mv": 22.62, "amount_yi": 3.35, "price": 8.21, "prev_close": 6.84, "pct": 20.03}, "600152": {"turnover": 15.45, "float_mv": 37.41, "total_mv": 37.41, "amount_yi": 5.49, "price": 7.07, "prev_close": 6.43, "pct": 9.95}, "600579": {"turnover": 7.41, "float_mv": 35.88, "total_mv": 50.2, "amount_yi": 2.51, "price": 7.29, "prev_close": 6.63, "pct": 9.95}, "603232": {"turnover": 30.74, "float_mv": 56.95, "total_mv": 57.25, "amount_yi": 16.59, "price": 24.62, "prev_close": 22.38, "pct": 10.01}}, "sectors": {"industry": [{"code": "pt01801790", "name": "非银金融", "pct": 0.82, "net_yi": 5.45959}, {"code": "pt01801980", "name": "美容护理", "pct": -1.51, "net_yi": 1.560569}, {"code": "pt01801170", "name": "交通运输", "pct": 0.26, "net_yi": 0.794834}, {"code": "pt01801970", "name": "环保", "pct": -1.56, "net_yi": 0.073281}, {"code": "pt01801230", "name": "综合", "pct": -3.8, "net_yi": -1.120679}, {"code": "pt01801130", "name": "纺织服饰", "pct": -1.22, "net_yi": -1.188212}, {"code": "pt01801210", "name": "社会服务", "pct": -2.23, "net_yi": -1.4726700000000001}, {"code": "pt01801960", "name": "石油石化", "pct": -0.05, "net_yi": -1.8788310000000001}, {"code": "pt01801120", "name": "食品饮料", "pct": 0.1, "net_yi": -2.0829150000000003}, {"code": "pt01801040", "name": "钢铁", "pct": -1.11, "net_yi": -3.3423199999999995}, {"code": "pt01801710", "name": "建筑材料", "pct": -2.21, "net_yi": -4.252939}, {"code": "pt01801950", "name": "煤炭", "pct": -0.21, "net_yi": -4.805655000000001}], "concept": [{"code": "pt02003578", "name": "稀土永磁", "pct": 0.36, "net_yi": 11.954804}, {"code": "pt02GN2303", "name": "量子计算", "pct": -0.41, "net_yi": 4.526047}, {"code": "pt02GN2334", "name": "有色(锆)", "pct": -1.79, "net_yi": 4.283313}, {"code": "pt02GN2308", "name": "科创板做市股", "pct": -1.41, "net_yi": 3.561786}, {"code": "pt02003711", "name": "券商", "pct": 0.24, "net_yi": 3.5209010000000003}, {"code": "pt02GN2325", "name": "电子签名", "pct": 2.04, "net_yi": 2.936312}, {"code": "pt02GN2204", "name": "第四代半导体", "pct": -0.97, "net_yi": 0.482419}, {"code": "pt02021046", "name": "啤酒概念", "pct": -1.25, "net_yi": 0.389612}, {"code": "pt02003718", "name": "证金持股", "pct": 0.88, "net_yi": 0.265637}, {"code": "pt02GN2177", "name": "河南自贸区", "pct": 0.72, "net_yi": 0.135006}, {"code": "pt02GN2109", "name": "高速公路概念", "pct": 0.19, "net_yi": 0.082329}, {"code": "pt02GN2077", "name": "油价相关", "pct": -0.1, "net_yi": -0.255413}], "missing": [], "source": "腾讯板块资金"}, "market": {"indices": [{"name": "上证", "code": "000001", "price": 3557.74, "pct": -0.72, "amount_yi": 5563.863}, {"name": "深成", "code": "399001", "price": 10310.05, "pct": -1.6, "amount_yi": 6701.1091}, {"name": "创业板", "code": "399006", "price": 2189.33, "pct": -2.18, "amount_yi": 3046.6502}], "turnover_yi": 1.2265, "turnover_delta_yi": 0.0282, "breadth": {"up": 713, "down": 4449, "flat": 18, "up_ratio": 13.8, "source": "东方财富妙想MCP全A行情(沪深5180只)实取统计"}, "qualitative": "地量 · 普跌 · 接力中性", "missing": [], "quote_date": "20261225", "qualitative_basis": ["量能 1.23 万亿 < 1.3 万亿 → 地量", "上涨占比 13.8% → 普跌", "封板率 61.5%（24/39）→ 接力中性"]}, "outer": {"items": [{"name": "道琼斯", "price": 50539.15, "pct": 0.86, "time": "2026-12-24 13:50", "group": "美股"}, {"name": "纳斯达克", "price": 25187.15, "pct": 0.63, "time": "2026-12-24 14:15", "group": "美股"}, {"name": "标普500", "price": 7430.93, "pct": 0.71, "time": "2026-12-24 13:41", "group": "美股"}, {"name": "富时中国A50期货", "price": 12578.7, "pct": -0.05, "time": "2026-12-26 05:14:50", "group": "A50/中概"}, {"name": "纳斯达克中国金龙指数", "price": 5602.4102, "pct": 2.03, "time": "2026-12-25 03:17", "group": "A50/中概"}, {"name": "恒生指数", "price": 22697.41, "pct": 0.46, "time": "2026/12/24 12:09", "group": "美股/港股"}, {"name": "在岸人民币", "price": 6.6809, "pct": null, "time": "03:00:01 2026-12-26", "group": "汇率/大宗"}, {"name": "纽约黄金", "price": 3653.849, "pct": 0.97, "time": "2026-12-25 02:44:57", "group": "汇率/大宗"}, {"name": "纽约白银", "price": 42.83, "pct": 2.45, "time": "2026-12-25 02:44:59", "group": "汇率/大宗"}, {"name": "纽约原油", "price": 80.599, "pct": -0.85, "time": "2026-12-25 02:44:59", "group": "汇率/大宗"}], "missing": [], "captured_at": "2026-12-26 22:23:01"}, "news": [{"title": "产值超25亿元蔡甸莲藕拓展北京市场，标准化供给如何跟上?", "time": "2026-12-26 21:54", "media": "新京报", "summary": "2026年“蔡甸莲藕”产业链北京专场推介会近日在北京举行，北京、武汉两地有关机构和企业签署6份合作协议，合作内容涉及品种溯源、渠道拓展和产销合作。与一般产品推介不同，此次推介会讨论的重点并不只是“把藕卖到哪里”，还包括一", "url": "https://finance.eastmoney.com/news/11219,202612263965135277.html"}, {"title": "京津冀协同发展注入新动能，衡水至黄骅港高铁12月28日开通运营", "time": "2026-12-26 21:50", "media": "上观新闻", "summary": "文汇报记者从中国国家铁路集团有限公司（以下简称“国铁集团”）获悉，衡水至黄骅港高速铁路（以下简称衡港高铁）将于12月28日开通运营，衡水北站至黄骅港站最快1小时41分钟可达，将为京津冀协同发展注入新动能。衡港高铁起自石家", "url": "https://finance.eastmoney.com/news/1355,202612263965133887.html"}, {"title": "利好来了！北京发布“十五五”时期金融业发展规划", "time": "2026-12-26 21:43", "media": "央视财经", "summary": "记者近日从北京市委金融办获悉，为进一步加强国家金融管理中心功能服务保障，推动金融更好服务首都经济社会发展，《北京市“十五五”时期金融业发展规划》（以下简称《规划》）正式印发，聚焦构建“高精尖”经济结构、建设具有北京特色的", "url": "https://finance.eastmoney.com/news/11215,202612263965134182.html"}], "announcements": [{"date": "2026-12-26", "code": "002101", "name": "广东鸿图", "title": "广东鸿图:股票交易异常波动公告", "risk": true}, {"date": "2026-12-26", "code": "002212", "name": "天融信", "title": "天融信:股票交易异常波动公告", "risk": true}, {"date": "2026-12-26", "code": "000985", "name": "大庆华科", "title": "大庆华科:大庆华科股份有限公司股票交易异常波动公告", "risk": true}, {"date": "2026-12-25", "code": "002104", "name": "恒宝股份", "title": "恒宝股份:股票交易异常波动公告", "risk": true}], "today_zt_map": {"002101": 4, "002104": 3, "002889": 1, "000985": 2, "600868": 1, "002212": 2, "600392": 1, "603138": 1, "600293": 2, "600058": 1, "002702": 1, "603221": 3, "002012": 1, "002474": 1, "002439": 1, "603906": 1, "002235": 1, "600120": 1, "002645": 1, "002882": 1, "300340": 1, "600152": 1, "600579": 2, "603232": 1}, "rows": [{"code": "002212", "name": "天融信", "role": "龙一·软件板块龙口", "tier": "轻仓 ≤20%", "display": true, "base_close": 8.47, "price": 8.47, "open": 8.47, "prev_close": 7.7, "pct": 10.0, "gap_pct": 10.0, "bid1": 8.47, "bid1_vol": 313091.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 93664.0, "turnover": 9.48, "vol_ratio": 1.43, "time": "20261225161430", "limit_up": true, "lbc": 2, "fund": 265188077.0, "fbt": "09:30:15", "lbt": "09:30:15", "zbc": 0, "hybk": "软件开发", "broken": false, "buy": {"summary": "不追高开；竞价 ≥8.72(+3%) 且封单 ≥2亿 → 持有；8.30~8.72 且回封 9.32 → 轻仓打回封", "min_gap_pct": 3.0, "min_seal_yi": 2.0, "pullback_low": 8.3, "pullback_high": 8.72, "pullback_seal": 9.32}, "invalidate": "破均价 8.46 减半、<8.05 清；不升重仓", "news": "软件线梯队 ≥6 首板，但信创 −20.03 亿；同线澄清公告 → 分歧风险", "stop_ref": 8.05, "avg_ref": 8.46}, {"code": "600392", "name": "盛和资源", "role": "支线龙一·稀土点火", "tier": "试错轻仓", "display": true, "base_close": 15.65, "price": 15.65, "open": 14.77, "prev_close": 14.23, "pct": 9.98, "gap_pct": 3.79, "bid1": 15.65, "bid1_vol": 108577.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 149451.0, "turnover": 5.48, "vol_ratio": 6.18, "time": "20261225161439", "limit_up": true, "lbc": 1, "fund": 169923286.0, "fbt": "09:30:27", "lbt": "10:03:30", "zbc": 2, "hybk": "小金属", "broken": false, "buy": {"summary": "竞价 16.02~16.43(+2%~+5%) 且稀土同线 ≥1 只高开 ≥+2% → 轻仓试错；>+7% 或一字不接", "min_gap_pct": 2.0, "max_gap_pct": 5.0, "max_abs_pct": 7.0, "follow_codes": ["002645", "300340"], "follow_min_gap_pct": 2.0}, "invalidate": "失效 14.77（12/25 开盘/昨低）", "news": "稀土永磁 +1.12% / 主力 +14.19 亿（12/25 全场最硬）；回购+三季报预增", "stop_ref": 14.77, "avg_ref": null}, {"code": "002645", "name": "华宏科技", "role": "后排确认①", "tier": "只作信号·不买", "display": false, "base_close": 13.54, "price": 13.54, "open": 12.4, "prev_close": 12.31, "pct": 9.99, "gap_pct": 0.73, "bid1": 13.54, "bid1_vol": 49591.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 83675.0, "turnover": 9.32, "vol_ratio": 9.26, "time": "20261225161445", "limit_up": true, "lbc": 1, "fund": 67146227.0, "fbt": "10:46:15", "lbt": "13:00:15", "zbc": 1, "hybk": "环境治理", "broken": false, "buy": {"summary": "自身不买；竞价 ≥+2% 则盛和资源支线升级成立"}, "invalidate": "走弱则稀土支线降档", "news": "12/25 平开 +0.73% → 10:46 封 6715 万＝弱转强实证", "stop_ref": null, "avg_ref": null}, {"code": "300340", "name": "科恒股份", "role": "后排确认②·20cm", "tier": "只作信号·不买", "display": false, "base_close": 8.21, "price": 8.21, "open": 6.9, "prev_close": 6.84, "pct": 20.03, "gap_pct": 0.88, "bid1": 8.21, "bid1_vol": 20761.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 33466.0, "turnover": 15.66, "vol_ratio": 20.47, "time": "20261225161415", "limit_up": true, "lbc": 1, "fund": 17044781.0, "fbt": "10:55:06", "lbt": "11:00:06", "zbc": 2, "hybk": "电池", "broken": false, "buy": {"summary": "自身不买；只作稀土线确认信号，竞价走弱则支线降档"}, "invalidate": "走弱则稀土支线降档", "news": "12/25 平开 +0.88% → 10:55 封 20cm；创业板 20% 涨跌幅", "stop_ref": null, "avg_ref": null}, {"code": "002101", "name": "广东鸿图", "role": "高度锚·4板", "tier": "只作锚·不可买", "display": true, "base_close": 10.66, "price": 10.66, "open": 10.66, "prev_close": 9.69, "pct": 10.01, "gap_pct": 10.01, "bid1": 10.66, "bid1_vol": 205744.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 15575.0, "turnover": 2.21, "vol_ratio": 0.0, "time": "20261225161445", "limit_up": true, "lbc": 4, "fund": 219323274.0, "fbt": "09:25:00", "lbt": "09:25:00", "zbc": 0, "hybk": "汽车零部", "broken": false, "buy": {"summary": "只看不买；断板＝接力降档"}, "invalidate": "断板＝高度回落", "news": "12/25 09:25 一字、封 2.19 亿、换手 2.21%；汽零/机器人无梯队", "stop_ref": null, "avg_ref": null}, {"code": "002104", "name": "恒宝股份", "role": "高度锚·3板", "tier": "只作锚·不可买", "display": true, "base_close": 13.43, "price": 13.43, "open": 13.43, "prev_close": 12.21, "pct": 9.99, "gap_pct": 9.99, "bid1": 13.43, "bid1_vol": 116608.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 207268.0, "turnover": 25.66, "vol_ratio": 5.32, "time": "20261225161430", "limit_up": true, "lbc": 3, "fund": 156604544.0, "fbt": "09:25:00", "lbt": "09:42:33", "zbc": 2, "hybk": "通信设备", "broken": false, "buy": {"summary": "只看不买；断板＝软件线降档"}, "invalidate": "断板＝软件线降档", "news": "12/25 09:25 一字、封 1.57 亿、炸 2 次、换手 25.66%；澄清公告风险", "stop_ref": null, "avg_ref": null}, {"code": "000985", "name": "大庆华科", "role": "封单锚·独立票", "tier": "排除·只作参照", "display": true, "base_close": 18.55, "price": 18.55, "open": 18.52, "prev_close": 16.86, "pct": 10.02, "gap_pct": 9.85, "bid1": 18.55, "bid1_vol": 181570.0, "ask1": 0.0, "ask1_vol": 0.0, "amount_wan": 26178.0, "turnover": 10.9, "vol_ratio": 7.0, "time": "20261225161415", "limit_up": true, "lbc": 2, "fund": 336811459.0, "fbt": "09:30:00", "lbt": "09:30:48", "zbc": 1, "hybk": "炼化及贸", "broken": false, "buy": {"summary": "无梯队不参与，只作全市场封单强度参照"}, "invalidate": "不适用", "news": "12/25 封单 3.37 亿（全市场第一），无同线梯队", "stop_ref": null, "avg_ref": null}], "missing": ["9:15-9:25 逐笔撤单率/盘口压单（无公开接口）", "实时封单额秒级递增（仅轮次快照）", "公告/突发消息全自动归因（需人工核对）"], "diff": [], "decide": {}, "effect": null}], "rounds": ["ARCHIVE"], "latest": "ARCHIVE", "presets": {"002212": {"name": "天融信", "role": "龙一·软件板块龙口", "tier": "轻仓 ≤20%", "base_close": 8.47, "avg_ref": 8.46, "stop_ref": 8.05, "buy": {"summary": "不追高开；竞价 ≥8.72(+3%) 且封单 ≥2亿 → 持有；8.30~8.72 且回封 9.32 → 轻仓打回封", "min_gap_pct": 3.0, "min_seal_yi": 2.0, "pullback_low": 8.3, "pullback_high": 8.72, "pullback_seal": 9.32}, "invalidate": "破均价 8.46 减半、<8.05 清；不升重仓", "news": "软件线梯队 ≥6 首板，但信创 −20.03 亿；同线澄清公告 → 分歧风险"}, "600392": {"name": "盛和资源", "role": "支线龙一·稀土点火", "tier": "试错轻仓", "base_close": 15.65, "avg_ref": null, "stop_ref": 14.77, "buy": {"summary": "竞价 16.02~16.43(+2%~+5%) 且稀土同线 ≥1 只高开 ≥+2% → 轻仓试错；>+7% 或一字不接", "min_gap_pct": 2.0, "max_gap_pct": 5.0, "max_abs_pct": 7.0, "follow_codes": ["002645", "300340"], "follow_min_gap_pct": 2.0}, "invalidate": "失效 14.77（12/25 开盘/昨低）", "news": "稀土永磁 +1.12% / 主力 +14.19 亿（12/25 全场最硬）；回购+三季报预增"}, "002645": {"name": "华宏科技", "role": "后排确认①", "tier": "只作信号·不买", "base_close": 13.54, "avg_ref": null, "stop_ref": null, "buy": {"summary": "自身不买；竞价 ≥+2% 则盛和资源支线升级成立"}, "invalidate": "走弱则稀土支线降档", "news": "12/25 平开 +0.73% → 10:46 封 6715 万＝弱转强实证"}, "300340": {"name": "科恒股份", "role": "后排确认②·20cm", "tier": "只作信号·不买", "base_close": 8.21, "avg_ref": null, "stop_ref": null, "buy": {"summary": "自身不买；只作稀土线确认信号，竞价走弱则支线降档"}, "invalidate": "走弱则稀土支线降档", "news": "12/25 平开 +0.88% → 10:55 封 20cm；创业板 20% 涨跌幅"}, "002101": {"name": "广东鸿图", "role": "高度锚·4板", "tier": "只作锚·不可买", "base_close": 10.66, "avg_ref": null, "stop_ref": null, "buy": {"summary": "只看不买；断板＝接力降档"}, "invalidate": "断板＝高度回落", "news": "12/25 09:25 一字、封 2.19 亿、换手 2.21%；汽零/机器人无梯队"}, "002104": {"name": "恒宝股份", "role": "高度锚·3板", "tier": "只作锚·不可买", "base_close": 13.43, "avg_ref": null, "stop_ref": null, "buy": {"summary": "只看不买；断板＝软件线降档"}, "invalidate": "断板＝软件线降档", "news": "12/25 09:25 一字、封 1.57 亿、炸 2 次、换手 25.66%；澄清公告风险"}, "000985": {"name": "大庆华科", "role": "封单锚·独立票", "tier": "排除·只作参照", "base_close": 18.55, "avg_ref": null, "stop_ref": null, "buy": {"summary": "无梯队不参与，只作全市场封单强度参照"}, "invalidate": "不适用", "news": "12/25 封单 3.37 亿（全市场第一），无同线梯队"}}, "sector_strength": [{"key": "软件开发", "name": "网络安全线 · 天融信", "count": 4, "net_yi": null, "seal_sum": 5.1, "max_lbc": 2, "strength": 28.12, "grade": "主线", "day_score": 75.1, "day_parts": {"涨停数": 20.0, "板块涨幅": 3.8, "首板带动": 20.0, "后排扩散": 20.0}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 54.8, "trend_parts": {"相对MA5": 12.4, "低点抬高": 15.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 5243.06, "trend_pos_pct": -0.52, "below_ma5_days": 1, "amt_ratio": 0.98, "vol_up": false, "shrink_pullback": true, "hist_days": 7, "zt_hist_days": 1, "board_label": "中继休整", "evidence": ["缩量回踩MA5不有效跌破 + 当日 4 只涨停 / 1 只连板活口", "量能辅助校验：成交额为MA5的 0.98 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "002212", "name": "天融信", "pct": 10.0, "fbt": "09:30:15", "lbt": "09:30:15", "lbc": 2, "zbc": 0, "fund_yi": 2.65, "turnover": 9.48, "float_mv": 98.83, "total_mv": 99.9, "amount_yi": 9.37}, {"code": "603138", "name": "海量数据", "pct": 9.98, "fbt": "09:31:07", "lbt": "09:38:37", "lbc": 1, "zbc": 1, "fund_yi": 0.78, "turnover": 6.3, "float_mv": 42.05, "total_mv": 42.07, "amount_yi": 2.62}, {"code": "002439", "name": "启明星辰", "pct": 9.98, "fbt": "09:51:27", "lbt": "13:51:39", "lbc": 1, "zbc": 6, "fund_yi": 0.61, "turnover": 18.48, "float_mv": 126.84, "total_mv": 210.9, "amount_yi": 23.04}, {"code": "603232", "name": "格尔软件", "pct": 10.01, "fbt": "14:30:12", "lbt": "14:30:12", "lbc": 1, "zbc": 0, "fund_yi": 1.06, "turnover": 30.74, "float_mv": 56.95, "total_mv": 57.25, "amount_yi": 16.59}]}, {"key": "小金属", "name": "稀土永磁 · 盛和资源", "count": 3, "net_yi": null, "seal_sum": 2.54, "max_lbc": 1, "strength": 18.05, "grade": "主线", "day_score": 70.1, "day_parts": {"涨停数": 15.0, "板块涨幅": 8.6, "首板带动": 20.0, "后排扩散": 16.0}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 37.6, "trend_parts": {"相对MA5": 8.8, "低点抬高": 10.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 25539.74, "trend_pos_pct": -1.25, "below_ma5_days": 3, "amt_ratio": 1.09, "vol_up": false, "shrink_pullback": false, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 37.6 / 当日 70.1，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 1.09 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "600392", "name": "盛和资源", "pct": 9.98, "fbt": "09:30:27", "lbt": "10:03:30", "lbc": 1, "zbc": 2, "fund_yi": 1.7, "turnover": 5.48, "float_mv": 274.32, "total_mv": 274.32, "amount_yi": 14.95}, {"code": "002645", "name": "华宏科技", "pct": 9.99, "fbt": "10:46:15", "lbt": "13:00:15", "lbc": 1, "zbc": 1, "fund_yi": 0.67, "turnover": 9.32, "float_mv": 92.1, "total_mv": 101.97, "amount_yi": 8.37}, {"code": "300340", "name": "科恒股份", "pct": 20.03, "fbt": "10:55:06", "lbt": "11:00:06", "lbc": 1, "zbc": 2, "fund_yi": 0.17, "turnover": 15.66, "float_mv": 22.45, "total_mv": 22.62, "amount_yi": 3.35}]}, {"key": "电池", "name": "电池 · 龙蟠科技", "count": 2, "net_yi": null, "seal_sum": 0.93, "max_lbc": 1, "strength": 12.12, "grade": "延续候选", "day_score": 40.0, "day_parts": {"涨停数": 10.0, "板块涨幅": 5.2, "首板带动": 8.0, "后排扩散": 10.8}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 44.6, "trend_parts": {"相对MA5": 12.3, "低点抬高": 10.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 14785.52, "trend_pos_pct": -0.55, "below_ma5_days": 3, "amt_ratio": 1.14, "vol_up": false, "shrink_pullback": true, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 44.6 / 当日 40.0，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 1.14 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "603906", "name": "龙蟠科技", "pct": 10.04, "fbt": "10:13:06", "lbt": "10:17:18", "lbc": 1, "zbc": 1, "fund_yi": 0.66, "turnover": 8.21, "float_mv": 97.83, "total_mv": 117.95, "amount_yi": 7.81}, {"code": "600152", "name": "维科技术", "pct": 9.95, "fbt": "11:04:35", "lbt": "11:04:35", "lbc": 1, "zbc": 0, "fund_yi": 0.27, "turnover": 15.45, "float_mv": 37.41, "total_mv": 37.41, "amount_yi": 5.49}]}, {"key": "炼化及贸", "name": "炼化及贸 · 大庆华科", "count": 1, "net_yi": null, "seal_sum": 3.37, "max_lbc": 2, "strength": 14.04, "grade": "延续候选", "day_score": 20.4, "day_parts": {"涨停数": 5.0, "板块涨幅": 4.3, "首板带动": 8.0, "后排扩散": 0.0}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 45.6, "trend_parts": {"相对MA5": 12.8, "低点抬高": 10.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 3022.96, "trend_pos_pct": -0.45, "below_ma5_days": 2, "amt_ratio": 0.85, "vol_up": false, "shrink_pullback": true, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 45.6 / 当日 20.4，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 0.85 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "000985", "name": "大庆华科", "pct": 10.02, "fbt": "09:30:00", "lbt": "09:30:48", "lbc": 2, "zbc": 1, "fund_yi": 3.37, "turnover": 10.9, "float_mv": 24.05, "total_mv": 24.05, "amount_yi": 2.62}]}, {"key": "造纸", "name": "造纸 · 安妮股份", "count": 2, "net_yi": null, "seal_sum": 1.11, "max_lbc": 1, "strength": 12.33, "grade": "延续候选", "day_score": 37.1, "day_parts": {"涨停数": 10.0, "板块涨幅": 0.0, "首板带动": 12.0, "后排扩散": 9.5}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 31.8, "trend_parts": {"相对MA5": 10.9, "低点抬高": 5.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 1800.42, "trend_pos_pct": -0.82, "below_ma5_days": 3, "amt_ratio": 1.0, "vol_up": false, "shrink_pullback": false, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 31.8 / 当日 37.1，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 1.00 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "002012", "name": "凯恩股份", "pct": 10.04, "fbt": "09:46:12", "lbt": "09:46:12", "lbc": 1, "zbc": 0, "fund_yi": 0.29, "turnover": 2.25, "float_mv": 26.65, "total_mv": 26.65, "amount_yi": 0.59}, {"code": "002235", "name": "安妮股份", "pct": 10.0, "fbt": "10:27:33", "lbt": "13:42:15", "lbc": 1, "zbc": 1, "fund_yi": 0.82, "turnover": 15.78, "float_mv": 40.19, "total_mv": 42.08, "amount_yi": 6.11}]}, {"key": "汽车零部", "name": "汽车零部 · 广东鸿图", "count": 1, "net_yi": null, "seal_sum": 2.19, "max_lbc": 4, "strength": 18.63, "grade": "主线", "day_score": 15.3, "day_parts": {"涨停数": 5.0, "板块涨幅": 0.0, "首板带动": 8.0, "后排扩散": 0.0}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 37.2, "trend_parts": {"相对MA5": 8.6, "低点抬高": 10.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 6567.92, "trend_pos_pct": -1.28, "below_ma5_days": 1, "amt_ratio": 1.03, "vol_up": false, "shrink_pullback": false, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 37.2 / 当日 15.3，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 1.03 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "002101", "name": "广东鸿图", "pct": 10.01, "fbt": "09:25:00", "lbt": "09:25:00", "lbc": 4, "zbc": 0, "fund_yi": 2.19, "turnover": 2.21, "float_mv": 70.59, "total_mv": 70.66, "amount_yi": 1.56}]}, {"key": "通信设备", "name": "通信设备 · 恒宝股份", "count": 1, "net_yi": null, "seal_sum": 1.57, "max_lbc": 3, "strength": 14.88, "grade": "主线", "day_score": 15.3, "day_parts": {"涨停数": 5.0, "板块涨幅": 0.0, "首板带动": 8.0, "后排扩散": 0.0}, "day_notes": ["板块分钟资金无通道、跨轮封单样本不足，斜率项不计分"], "trend_score": 0.0, "trend_parts": {"相对MA5": 0.0, "低点抬高": 0.0}, "trend_coverage": "2/4", "trend_notes": ["板块梯队历史不足2日，连板活口/新首板不计分（不以0分冒充退潮）"], "trend_ma5": 5195.48, "trend_pos_pct": -6.59, "below_ma5_days": 3, "amt_ratio": 0.85, "vol_up": false, "shrink_pullback": false, "hist_days": 7, "zt_hist_days": 1, "board_label": "观察", "evidence": ["趋势 0.0 / 当日 15.3，未达强主线或退潮阈值", "量能辅助校验：成交额为MA5的 0.85 倍"], "watch": "保留轮询", "weight": 1.0, "stocks": [{"code": "002104", "name": "恒宝股份", "pct": 9.99, "fbt": "09:25:00", "lbt": "09:42:33", "lbc": 3, "zbc": 2, "fund_yi": 1.57, "turnover": 25.66, "float_mv": 81.6, "total_mv": 95.13, "amount_yi": 20.73}]}], "sector_fund_top": [{"name": "稀土永磁", "pct": 0.36, "net_yi": 11.95, "kind": "概念"}, {"name": "非银金融", "pct": 0.82, "net_yi": 5.46, "kind": "行业"}, {"name": "量子计算", "pct": -0.41, "net_yi": 4.53, "kind": "概念"}, {"name": "有色(锆)", "pct": -1.79, "net_yi": 4.28, "kind": "概念"}, {"name": "科创板做市股", "pct": -1.41, "net_yi": 3.56, "kind": "概念"}], "ladder20": {"rows": [{"date": "2026-12-07", "hi": 4, "hi_names": ["华映科技4", "格尔软件4"], "sec": 3, "sec_names": ["神州信息3", "博菲电气3", "电科网安3"], "cy": 1, "cy_names": ["华宝股份1", "昆船智能1", "世纪鼎利1", "恒而达1"], "cy_total": 4, "zt_count": 51, "src": "em"}, {"date": "2026-12-08", "hi": 4, "hi_names": ["电科网安4"], "sec": 3, "sec_names": ["捷荣技术3", "华立股份3", "长虹美菱3"], "cy": 1, "cy_names": ["创益通1", "上海艾录1", "兆丰股份1", "爱乐达1"], "cy_total": 6, "zt_count": 108, "src": "em"}, {"date": "2026-12-09", "hi": 5, "hi_names": ["电科网安5"], "sec": 4, "sec_names": ["长虹美菱4"], "cy": 1, "cy_names": ["电科院1", "同星科技1", "飞天诚信1"], "cy_total": 3, "zt_count": 53, "src": "em"}, {"date": "2026-12-10", "hi": 4, "hi_names": ["西安饮食4", "会稽山4"], "sec": 3, "sec_names": ["银宝山新3", "诚邦股份3", "二六三3", "百傲化学3"], "cy": 1, "cy_names": ["西域旅游1"], "cy_total": 1, "zt_count": 59, "src": "em"}, {"date": "2026-12-11", "hi": 5, "hi_names": ["西安饮食5"], "sec": 3, "sec_names": ["峨眉山Ａ3", "华新精科3", "东信和平3"], "cy": 1, "cy_names": ["天山生物1", "康力源1", "每日互动1"], "cy_total": 3, "zt_count": 57, "src": "em"}, {"date": "2026-12-14", "hi": 6, "hi_names": ["西安饮食6"], "sec": 4, "sec_names": ["华新精科4"], "cy": 2, "cy_names": ["康力源2"], "cy_total": 1, "zt_count": 50, "src": "em"}, {"date": "2026-12-15", "hi": 3, "hi_names": ["大连热电3"], "sec": 2, "sec_names": ["利仁科技2", "首开股份2", "海马汽车2", "中旗新材2", "中恒电气2"], "cy": 1, "cy_names": ["华昌达1", "尚水智能1", "华阳智能1"], "cy_total": 3, "zt_count": 40, "src": "em"}, {"date": "2026-12-16", "hi": 3, "hi_names": ["首开股份3"], "sec": 2, "sec_names": ["广宇集团2", "兆威机电2", "电科芯片2", "铁流股份2"], "cy": 1, "cy_names": ["维宏股份1", "思特奇1", "卡莱特1"], "cy_total": 3, "zt_count": 32, "src": "em"}, {"date": "2026-12-17", "hi": 4, "hi_names": ["首开股份4"], "sec": 3, "sec_names": ["电科芯片3"], "cy": 2, "cy_names": ["思特奇2"], "cy_total": 1, "zt_count": 47, "src": "em"}, {"date": "2026-12-18", "hi": 3, "hi_names": ["国光电器3", "汇源通信3"], "sec": 2, "sec_names": ["海能达2", "茂硕电源2", "粤宏远Ａ2", "中广核技2", "海洋王2", "三星新材2", "三羊马2", "太极股份2"], "cy": 1, "cy_names": ["思创智联1", "康芝药业1", "中创环保1", "新迅达1"], "cy_total": 4, "zt_count": 50, "src": "em"}, {"date": "2026-12-21", "hi": 4, "hi_names": ["国光电器4"], "sec": 3, "sec_names": ["粤宏远Ａ3", "海能达3", "太极股份3", "海洋王3", "三星新材3"], "cy": 1, "cy_names": ["慈星股份1", "宇信科技1", "义翘神州1", "德尔股份1"], "cy_total": 8, "zt_count": 86, "src": "em"}, {"date": "2026-12-22", "hi": 4, "hi_names": ["粤宏远Ａ4"], "sec": 3, "sec_names": ["凯撒旅业3"], "cy": 1, "cy_names": ["铭利达1"], "cy_total": 2, "zt_count": 32, "src": "em"}, {"date": "2026-12-23", "hi": 5, "hi_names": ["粤宏远Ａ5"], "sec": 2, "sec_names": ["英洛华2", "蒙娜丽莎2", "广东鸿图2", "安记食品2"], "cy": 1, "cy_names": ["绿控传动1", "中创环保1"], "cy_total": 2, "zt_count": 32, "src": "em"}, {"date": "2026-12-24", "hi": 3, "hi_names": ["广东鸿图3"], "sec": 2, "sec_names": ["德豪润达2", "恒宝股份2", "爱丽家居2", "嘉美包装2", "合富中国2", "东信和平2", "东方海洋2"], "cy": 1, "cy_names": ["正强股份1", "恒工精密1", "斯菱智驱1", "翔楼新材1"], "cy_total": 4, "zt_count": 62, "src": "em"}, {"date": "2026-12-25", "hi": 4, "hi_names": ["广东鸿图4"], "sec": 3, "sec_names": ["恒宝股份3", "爱丽家居3"], "cy": 1, "cy_names": ["科恒股份1"], "cy_total": 1, "zt_count": 24, "src": "em"}], "source_note": "东方财富 getTopicZTPool?date= 实取涨停池（剔除 ST/北交所）"}, "minute": {"002101": {"pts": [10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66, 10.66], "n": 267, "prev": 9.69}, "002104": {"pts": [13.43, 13.43, 12.98, 13.0, 13.12, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43, 13.43], "n": 267, "prev": 12.21}, "002889": {"pts": [18.33, 17.83, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33, 18.33], "n": 267, "prev": 16.66}, "000985": {"pts": [18.52, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55, 18.55], "n": 267, "prev": 16.86}, "600868": {"pts": [2.6, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63, 2.63], "n": 267, "prev": 2.39}, "002212": {"pts": [8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47, 8.47], "n": 267, "prev": 7.7}, "600392": {"pts": [14.77, 15.65, 15.65, 15.65, 15.65, 15.65, 15.42, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65, 15.65], "n": 267, "prev": 14.23}, "603138": {"pts": [13.03, 13.93, 14.06, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33, 14.33], "n": 267, "prev": 13.03}, "600293": {"pts": [3.14, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33, 3.33], "n": 267, "prev": 3.03}, "600058": {"pts": [7.6, 8.36, 8.36, 8.36, 8.36, 8.13, 8.07, 8.2, 8.17, 8.15, 8.29, 8.36, 8.33, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36, 8.36], "n": 267, "prev": 7.6}, "002702": {"pts": [4.65, 5.01, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17, 5.17], "n": 267, "prev": 4.7}, "603221": {"pts": [17.3, 18.5, 18.2, 18.59, 18.38, 18.4, 18.65, 18.77, 18.52, 18.65, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77, 18.77], "n": 267, "prev": 17.06}, "002012": {"pts": [5.15, 5.23, 5.38, 5.5, 5.57, 5.6, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7], "n": 267, "prev": 5.18}, "002474": {"pts": [5.78, 5.95, 5.93, 5.93, 5.86, 5.86, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31, 6.31], "n": 267, "prev": 5.74}, "002439": {"pts": [15.7, 16.4, 16.5, 16.58, 16.9, 16.91, 17.05, 17.27, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41, 17.41], "n": 267, "prev": 15.83}, "603906": {"pts": [13.67, 13.63, 13.57, 13.62, 13.69, 13.57, 13.79, 13.99, 14.19, 14.13, 13.97, 13.93, 13.89, 14.53, 14.65, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91, 14.91], "n": 267, "prev": 13.55}, "002235": {"pts": [6.51, 6.52, 6.62, 6.7, 6.74, 6.72, 6.74, 6.69, 6.72, 6.71, 6.72, 6.69, 6.65, 6.59, 6.54, 6.51, 6.47, 6.51, 6.55, 6.65, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26, 7.26], "n": 267, "prev": 6.6}, "600120": {"pts": [4.35, 4.39, 4.35, 4.37, 4.36, 4.36, 4.36, 4.4, 4.4, 4.38, 4.52, 4.5, 4.45, 4.44, 4.58, 4.63, 4.6, 4.71, 4.73, 4.71, 4.72, 4.74, 4.77, 4.77, 4.77, 4.76, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77, 4.77], "n": 267, "prev": 4.34}, "002645": {"pts": [12.4, 12.94, 13.01, 13.33, 13.23, 13.07, 12.97, 13.04, 13.01, 12.96, 12.93, 12.79, 12.86, 12.99, 12.88, 13.09, 12.99, 13.0, 13.1, 12.99, 13.01, 12.99, 13.04, 13.22, 13.28, 13.26, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54, 13.54], "n": 267, "prev": 12.31}, "002882": {"pts": [19.14, 19.11, 19.07, 19.17, 19.29, 19.07, 19.25, 19.2, 19.24, 19.14, 19.0, 19.0, 18.96, 19.05, 19.04, 19.05, 18.88, 18.95, 18.99, 18.95, 19.01, 20.02, 19.83, 20.03, 19.89, 20.74, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02, 21.02], "n": 267, "prev": 19.11}, "300340": {"pts": [6.9, 6.85, 7.41, 7.48, 7.47, 7.32, 7.47, 7.33, 7.34, 7.29, 7.27, 7.24, 7.34, 7.33, 7.34, 7.34, 7.25, 7.38, 7.49, 7.43, 7.45, 7.87, 7.87, 7.78, 7.73, 7.87, 7.85, 7.77, 7.9, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21, 8.21], "n": 267, "prev": 6.84}, "600152": {"pts": [6.29, 6.27, 6.3, 6.3, 6.32, 6.28, 6.34, 6.32, 6.38, 6.36, 6.35, 6.33, 6.35, 6.38, 6.5, 6.72, 6.69, 6.7, 6.75, 6.69, 6.73, 6.73, 6.95, 7.0, 6.86, 6.93, 6.89, 6.88, 6.94, 6.98, 6.96, 7.05, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07, 7.07], "n": 267, "prev": 6.43}, "600579": {"pts": [6.65, 6.59, 6.48, 6.45, 6.51, 6.67, 6.58, 6.59, 6.57, 6.57, 6.61, 6.61, 6.61, 6.72, 6.76, 6.74, 6.86, 6.9, 6.94, 6.9, 6.92, 6.96, 7.01, 7.01, 6.95, 6.97, 6.92, 6.94, 6.94, 6.9, 6.91, 6.97, 7.05, 7.03, 7.02, 7.01, 7.0, 6.96, 6.99, 6.96, 6.91, 7.01, 6.98, 6.97, 6.94, 6.96, 6.98, 6.94, 6.95, 6.97, 6.96, 6.95, 6.95, 7.02, 7.01, 6.96, 6.96, 6.95, 6.96, 6.97, 6.97, 6.97, 7.05, 7.07, 7.12, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29, 7.29], "n": 267, "prev": 6.63}, "603232": {"pts": [22.31, 21.89, 22.03, 22.51, 22.62, 22.32, 22.51, 22.76, 23.24, 23.87, 23.71, 24.16, 23.72, 23.42, 23.53, 23.35, 23.61, 23.5, 23.35, 23.48, 23.49, 23.17, 23.14, 23.17, 23.2, 23.23, 23.14, 23.23, 23.33, 23.22, 23.04, 23.1, 23.08, 23.42, 23.24, 23.36, 23.36, 23.49, 23.2, 23.34, 23.56, 23.61, 23.83, 23.7, 23.93, 24.01, 23.97, 23.94, 23.93, 23.71, 23.66, 23.5, 23.58, 23.58, 23.5, 23.51, 23.6, 23.6, 23.57, 23.63, 23.84, 23.63, 23.73, 23.76, 23.63, 23.61, 23.63, 23.8, 24.01, 24.04, 24.11, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62, 24.62], "n": 267, "prev": 22.38}}};
+(function(){
+  const byRound={}; SNAP_DATA.snaps.forEach(s=>{byRound[s.round]=s;});
+  const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const yi=v=>v>=1e8?(v/1e8).toFixed(2)+'亿':(v/1e4).toFixed(0)+'万';
+  const pct=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+  const cls=v=>v>=0?'u':'d';
+  const hmOf=r=>r==='ARCHIVE'?'收盘存档':r.slice(0,2)+':'+r.slice(2);
+
+  window.__setRound=function(rk){
+    const s=byRound[rk]; if(!s)return;
+    const idx=SNAP_DATA.rounds.indexOf(rk);
+    const prev=s.mode==='live'&&idx>0?byRound[SNAP_DATA.rounds[idx-1]]:null;
+    const isArch=s.mode==='archive';
+    const m=s.market||{}, ix=m.indices||[];
+    const fmtD=d=>d==null?'':'（'+(d>=0?'+':'')+(d*10000).toFixed(1)+' 亿）';
+    const amtTxt=m.turnover_yi!=null?m.turnover_yi.toFixed(1)+' 万亿'+fmtD(m.turnover_delta_yi):'[MISSING]';
+    const brTxt=m.breadth?(' · 上涨 '+m.breadth.up+' / 下跌 '+m.breadth.down+'（'+m.breadth.up_ratio.toFixed(1)+'%）'):'';
+    const leadBits=ix.length?ix.map(x=>x.name+' '+x.price.toFixed(2)+' '+pct(x.pct)).join(' · '):'[MISSING] 三大指数';
+    const sealTxt=(s.emotion.zt_count+s.emotion.zb_count)>0?s.emotion.seal_rate.toFixed(1)+'%':'—';
+    document.getElementById('liveLead').textContent=(isArch?s.data_date.slice(4,6)+'/'+s.data_date.slice(6,8)+' 收盘定格':hmOf(rk)+' 轮快照')+
+      ' · '+leadBits;
+    const space=s.emotion.max_lbc?(s.emotion.max_lbc+' 板'+(s.emotion.top_lbc_name?'（'+s.emotion.top_lbc_name+'）':'')):'—';
+    document.getElementById('liveWhy').textContent='成交 '+amtTxt+' · 涨停 '+s.emotion.zt_count+' / 炸板 '+s.emotion.zb_count+
+      ' / 封板率 '+sealTxt+brTxt+
+      ' · 定性：'+(m.qualitative||'[MISSING]')+' · 最高 '+space;
+
+    document.getElementById('execBody').innerHTML=s.rows.filter(r=>r.display!==false).map(r=>{
+      const d=(s.decide||{})[r.code];
+      const actCell=isArch||!d
+        ? '<span class="badge b-blue">待 09:25 竞价验证</span><div class="mini">'+esc(r.buy.summary||'')+'<br>失效：'+esc(r.invalidate||'')+'</div>'
+        : '<span class="badge '+d.cls+'">'+esc(d.status)+'</span><div class="mini">'+esc(d.detail)+'</div>';
+      const seal=r.limit_up
+        ? '<b class="u">'+yi(r.fund)+'</b> · '+esc(r.fbt)+
+          (r.lbc>=2?' · '+r.lbc+'板':' · 首板')
+        : '<span class="mini">未封板</span>';
+      let chgTxt='<span class="mini">'+(isArch?'存档基线':'首轮基准')+'</span>';
+      if(!isArch&&prev){
+        const p=prev.rows.find(x=>x.code===r.code);
+        if(p){
+          const bits=[pct(r.pct-p.pct)+'pct'];
+          if(r.limit_up&&p.fund>0){const c=(r.fund/p.fund-1)*100;bits.push('封单 '+(c>=0?'+':'')+c.toFixed(0)+'%');}
+          if(!p.limit_up&&r.limit_up)bits.push('<b class="u">新封板</b>');
+          if(p.limit_up&&!r.limit_up)bits.push('<b class="d">开板</b>');
+          chgTxt='<span class="mini">'+bits.join('<br>')+'</span>';
+        }
+      }
+      return '<tr><td><span class="badge b-blue">'+esc(r.role)+'</span></td>'+
+        '<td><b>'+esc(r.name)+'</b> '+esc(r.code)+'<br><span class="mini">'+esc(r.tier)+'</span></td>'+
+        '<td>昨收 '+r.prev_close.toFixed(2)+' → 开 <b>'+r.open.toFixed(2)+'</b> <span class="'+cls(r.gap_pct)+'">'+pct(r.gap_pct)+'</span><br>'+
+        '现价 <b>'+r.price.toFixed(2)+'</b> <span class="'+cls(r.pct)+'">'+pct(r.pct)+'</span></td>'+
+        '<td>'+(isArch?'全天成交 ':(rk==='0925'?'竞价额 ':'累计成交 '))+(r.amount_wan/1e4).toFixed(2)+'亿<br><span class="mini">量比 '+r.vol_ratio.toFixed(2)+' · 换手 '+r.turnover.toFixed(2)+'%</span></td>'+
+        '<td>'+seal+'</td><td class="mini">'+esc(r.news||r.hybk)+'</td>'+
+        '<td>'+actCell+'</td>'+(isArch?'':'<td>'+chgTxt+'</td>')+'</tr>';
+    }).join('');
+
+    const em=s.emotion;
+    document.getElementById('emoChips').innerHTML=
+      (s.sectors.industry||[]).slice(0,3).map(x=>'<span class="chip '+(x.net_yi>=0?'hot':'cool')+'">'+esc(x.name)+' '+pct(x.pct)+' / 主力'+(x.net_yi>=0?'+':'')+x.net_yi.toFixed(2)+'亿</span>').join('');
+    const ob=document.getElementById('outerBox');
+    const oi=(s.outer&&s.outer.items)||[];
+    if(isArch&&oi.length){
+      const grp={}; oi.forEach(x=>{(grp[x.group]=grp[x.group]||[]).push(x);});
+      ob.innerHTML='<div class="mini" style="margin-top:10px"><b>隔夜与外盘</b> · 周末/盘前参考，09:25 起以 A 股实时竞价为准</div>'+
+        Object.keys(grp).map(k=>'<div class="mini" style="margin-top:4px"><b>'+esc(k)+'：</b>'+
+          grp[k].map(x=>esc(x.name)+' <b class="'+(x.pct==null?'':cls(x.pct))+'">'+
+            x.price.toFixed(2)+(x.pct==null?'':pct(x.pct))+'</b>').join(' · ')+'</div>').join('');
+    }else ob.innerHTML='';
+
+    const nb=document.getElementById('newsBody');
+    const ann=(s.announcements||[]).map(x=>
+      '<tr><td><b>'+esc(x.name)+'</b> '+esc(x.title)+'</td>'+
+      '<td class="mini">'+esc(x.date)+' · 公司公告</td>'+
+      '<td>'+(x.risk?'<span class="badge b-red">监管/异动</span>':'<span class="badge b-orange">公司</span>')+'</td></tr>');
+    const nw=(s.news||[]).map(x=>
+      '<tr><td>'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a>':esc(x.title))+'</td>'+
+      '<td class="mini">'+esc(x.time)+' · '+esc(x.media)+'</td>'+
+      '<td><span class="badge b-blue">宏观</span></td></tr>');
+    nb.innerHTML=(ann.concat(nw)).join('')||'<tr><td colspan="3" class="mini">本轮无已发布消息可取</td></tr>';
+
+    const eb=document.getElementById('effectBox'), ef=s.effect;
+    eb.innerHTML=(!isArch&&ef&&ef.avg_gap!=null)
+      ? '<div class="mini" style="margin-top:10px"><b>赚钱效应（基于 '+esc(ef.base_date)+' 涨停 '+ef.zt_total+
+        ' 只实算）：</b>昨涨停今均开 <b class="'+cls(ef.avg_gap)+'">'+pct(ef.avg_gap)+'</b> · 高开 '+ef.up_count+'/'+ef.zt_quoted+
+        ' · 晋级 '+ef.lb_promote+'/'+ef.lb_total+
+        (ef.zb_avg_gap!=null?' · 昨炸板今均开 <b class="'+cls(ef.zb_avg_gap)+'">'+pct(ef.zb_avg_gap)+'</b>':'')+'</div>'
+      : '';
+
+    document.getElementById('sealBody').innerHTML=(em.top_seal.map((x,i)=>
+      '<tr><td><b>'+(i+1)+'. '+esc(x.name)+'</b> '+esc(x.code)+'</td><td>'+x.lbc+'板</td><td class="u">'+x.fund_yi.toFixed(2)+'亿</td><td class="mini">涨停封单榜</td></tr>').join(''))
+      ||'<tr><td colspan="4" class="mini">本轮涨停池为空</td></tr>';
+    document.getElementById('dtSealBody').innerHTML=((em.top_dt_seal||[]).map((x,i)=>
+      '<tr><td><b>'+(i+1)+'. '+esc(x.name)+'</b> '+esc(x.code)+'</td><td class="mini">'+esc(x.lbt||'—')+'</td><td class="d">'+x.fund_yi.toFixed(2)+'亿</td><td class="mini">跌停封单榜</td></tr>').join(''))
+      ||'<tr><td colspan="4" class="mini">'+(em.dt_count==null?'[数据缺失] 跌停封单池未取到':'本轮无跌停封单（真实取数）')+'</td></tr>';
+    const rps=em.risk_points||[];
+    document.getElementById('riskBox').innerHTML='<div class="risk-head">⚠ 风险点（实取判据）</div>'+
+      (rps.length?rps.map(p=>'<div class="risk-row"><span class="risk-tag">'+esc(p.tag)+'</span><span class="risk-txt">'+esc(p.text)+'</span></div>').join('')
+       :'<div class="mini">[数据缺失] 风险判据所需数据未取到，不做推测</div>');
+  };
+  window.__setRound(SNAP_DATA.latest);
+})();
+</script>
+<div class="page" id="p-intraday">
+      <div class="card">
+        <div class="card-head"><h2>💼 我的持仓 · 买卖点 <span class="hint">输入代码或名称录入 · 盘中按股价自动落区间高亮</span></h2>
+          <span class="badge b-gray" id="holdCountBadge">当前未录入持仓</span></div>
+        <div class="tool entry">
+          <input id="entryKey" placeholder="代码或名称，如 002212 / 天融信" style="width:230px" onkeydown="if(event.key==='Enter')addHolding()">
+          <select id="entryLevel"><option value="20">板块龙口（≤20%）</option><option value="5">小板块龙头（≤5%）</option><option value="0">降级票（只做T）</option></select>
+          <button onclick="addHolding()">＋ 录入</button>
+          <button onclick="refreshHoldings()" style="background:var(--gray)">刷新行情</button>
+          <span class="mini" id="entryMsg"></span>
+        </div>
+        <div id="holdingList"></div>
+        <div class="tw" style="margin-top:10px"><table>
+          <thead><tr><th>级别</th><th>仓位上限</th><th>100 超预期</th><th>70 符合</th><th>40 不及</th><th>0 严重不及</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge b-blue">板块龙口</span></td><td>轻仓 ≤20%</td><td class="u">≥昨收×1.07 → 看封单</td><td>昨均价上方 / 不板减半</td><td class="o">破昨均价 → 减半</td><td class="d">&lt;昨收×0.95 → 清</td></tr>
+            <tr><td><span class="badge b-orange">小板块龙头</span></td><td>几手 ≤5%</td><td class="u">反包前高也不加仓</td><td>咬住盯住，不过前高减半</td><td class="o">破昨均价 → 减半</td><td class="d">&lt;昨收×0.95 → 清</td></tr>
+            <tr><td><span class="badge b-gray">降级 / 只做T</span></td><td>不新买</td><td>不新买</td><td>反抽压力位 T 出</td><td class="o">破关键位 → 减半</td><td class="d">破止损 → 清</td></tr>
+          </tbody>
+        </table></div>
+        <div class="tool">
+          <select id="lvl"><option value="20">板块龙口（≤20%）</option><option value="5">小板块龙头（≤5%）</option><option value="0">降级票（不新买）</option></select>
+          <input id="px" type="number" step="0.01" placeholder="拟买价" style="width:90px;margin-left:6px">
+          <input id="base" type="number" step="0.01" placeholder="昨收基准" style="width:96px;margin-left:6px">
+          <input id="pos" type="number" step="1" placeholder="仓位%" style="width:76px;margin-left:6px">
+          <button onclick="checkOrder()">校验</button>
+          <div class="out" id="out">输入级别、拟买价、昨收基准与拟用仓位，自动判四档并检查是否越级加仓。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>🔎 封单加大 / 后排弱转强：盘中识别规则</h2>
+          <span class="hint">软件看盘口，本页记条件与动作</span></div>
+        <div class="tw"><table>
+          <thead><tr><th>信号</th><th>在软件上看什么</th><th>本页判定动作</th><th>12/25 真实样本</th></tr></thead>
+          <tbody>
+            <tr><td><b class="u">龙一封单加大</b></td><td>连续两轮快照封单额递增、炸板次数 0</td><td>龙口成立 → 可持有；不因连板升重仓；封单掉头快速缩小即减半</td><td>天融信 09:30:15 封 2.65 亿、炸0</td></tr>
+            <tr><td><b class="u">后排弱转强</b></td><td>开盘平开/低开 → 放量翻红 → 同线第 2 只封板</td><td>仅在龙一确认后，才把支线升主线候选；<b>不追已封后排</b></td><td>华宏 +0.73%→10:46封；科恒 +0.88%→10:55封20cm</td></tr>
+            <tr><td><b class="d">高开低走证伪</b></td><td>竞价高开但 9:35 前跌破开盘价与昨均价</td><td>支线撤销，不接飞刀；龙一破均价按四档减半</td><td>12/28 待验证</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>⏱ 条件触发时间轴 & 退潮锚</h2></div>
+        <div class="tl">
+          <div class="ev hot"><span class="tm">09:25</span>天融信 ≥8.72 且封单≥2亿＝龙口延续；盛和资源 +2%~+5% 且华宏/科恒同步高开＝稀土支线升级</div>
+          <div class="ev hot"><span class="tm">09:30–09:45</span>天融信开板 5 分钟不回封或破 8.46 → 减半；&lt;8.05 → 清</div>
+          <div class="ev warn"><span class="tm">10:30</span>广东鸿图（4板）/ 恒宝股份（3板）任一断板＝高度回落、软件线降档</div>
+          <div class="ev"><span class="tm">10:45–11:05</span>核对稀土是否出现第 4 只封板 / 2 板，决定支线是否升主线</div>
+          <div class="ev warn"><span class="tm">14:30 / 14:50</span>所有「不及 5 分」档处理完；总龙头未现前重仓档全天空仓</div>
+        </div>
+        <div class="chips" style="margin-top:10px">
+          <span class="chip warn">高度锚 广东鸿图 10.66（4板）</span>
+          <span class="chip warn">情绪锚 恒宝股份 13.43（3板）</span>
+          <span class="chip hot">龙口锚 天融信 8.47 / 封2.65亿</span>
+          <span class="chip hot">支线锚 盛和资源 15.65 / 封1.70亿</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 复盘总结 ================= -->
+    <div class="page" id="p-review">
+      <div class="card">
+        <div class="card-head"><h2>📝 复盘总结 · 强弱主线与延续候选</h2>
+          <span class="hint">当日实取自动筛选 · 强弱排序、不固定条数 · 组内按封板时间从早到晚 · 腾讯实取分时</span></div>
+        <div id="minuteBoard"></div>
+        <div id="mbFoot"></div>
+        <div class="chips" style="margin-top:10px">
+          <span class="chip warn">总龙头空缺第 6 日</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>🧭 漏掉的最强 & 一句话总结</h2><span class="hint">错题 / 主线档案合并在此，不单开页</span></div>
+        <div class="tw"><table>
+          <thead><tr><th>对象</th><th>事实</th><th>归因 / 次日动作</th></tr></thead>
+          <tbody>
+            <tr><td><b>大庆华科</b></td><td>封单第一 3.37亿·2板</td><td><span class="badge b-blue">规则内放弃</span>（无板块梯队）</td></tr>
+            <tr><td><b>盛和资源</b></td><td>14.95亿成交首板，带稀土 3 涨停</td><td><span class="badge b-orange">此前未单列</span> → 12/28 进「支线加强」，竞价确认</td></tr>
+            <tr><td><b>一句话错因</b></td><td>把「梯队厚」等同「主线强」，忽略资金更硬的稀土支线</td><td><b>梯队 + 资金同向</b>才升级；后排弱转强只作确认，不单独追</td></tr>
+          </tbody>
+        </table></div>
+        <div class="alert">历史回看：日期切换接上每日快照后，可逐日回看梯队与结论；不另设「主线档案」页。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>📈 近15日连板高度 <span class="hint" id="ladderPeak"></span></h2>
+          <span class="hint">次高 / 创业板个股悬停查看 · 剔除 ST 与北交所</span></div>
+        <div class="lh-legend">
+          <span><i class="lh-dot hi"></i>连板高度（最高板）</span>
+          <span><i class="lh-dot sec"></i>次高高度</span>
+          <span><i class="lh-dot cy"></i>创业板高度（300/301）</span>
+        </div>
+        <div class="lh-wrap" id="ladderWrap">
+          <div id="ladder20"></div>
+          <div class="lh-tipbox" id="ladderTip"></div>
+        </div>
+        <div id="ladderFoot"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script>
+document.getElementById('sidebar').addEventListener('click',function(e){
+  const it=e.target.closest('.nav-item');if(!it)return;
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  it.classList.add('active');document.getElementById('p-'+it.dataset.p).classList.add('active');
+  document.querySelector('.main-content').scrollTop=0;
+});
+function toggleDark(){document.body.classList.toggle('dark');
+  document.getElementById('darkBtn').innerHTML=document.body.classList.contains('dark')?'☀️ <span class="btn-text">开灯</span>':'🌙 <span class="btn-text">关灯</span>';}
+function checkOrder(){
+  const max=parseInt(document.getElementById('lvl').value,10);
+  const px=parseFloat(document.getElementById('px').value),base=parseFloat(document.getElementById('base').value),pos=parseFloat(document.getElementById('pos').value);
+  const out=document.getElementById('out');
+  if(isNaN(px)||isNaN(base)||isNaN(pos)||base<=0){out.innerHTML='<b class="o">请填写拟买价、昨收基准与拟用仓位（%）。</b>';return}
+  const r=(px/base-1)*100, tier=r>=7?['100 超预期','看封单，炸板减半']:r>=-2?['70 符合','盯均价与封单，不板减半']:r>=-5?['40 不及','减半']:['0 严重不及','无条件清'];
+  let h=`相对昨收 ${base}：<b>${r>=0?'+':''}${r.toFixed(2)}%</b> → <b>${tier[0]}</b>：${tier[1]}<br>`;
+  h+=pos>max?`<b class="u">⛔ 仓位越线：该级别上限 ${max}%，拟用 ${pos}%。</b> 先降仓再下单。`
+    :pos<=0?`<b class="d">✅ 不新开仓（降级票只做T）。</b>`
+    :`<b class="p">✅ 级别与仓位匹配（≤${max}%），可执行。</b>`;
+  out.innerHTML=h;
+}
+
+/* ============ 持仓录入 · 腾讯实取行情 · 四档区间判定 ============ */
+const HKEY='dragon_head_holdings_v1';
+const SD=(typeof SNAP_DATA!=='undefined'&&SNAP_DATA)||{};
+const PRESETS=SD.presets||{};
+const LATEST_ROW=(SD.snaps||[]).slice(-1)[0]||{};
+const hEsc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hFix=v=>(Math.round(v*100)/100).toFixed(2);
+const hPct=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+const hMd=d=>d&&d.length===8?(d.slice(4,6)+'/'+d.slice(6,8)):(d||'');
+let HOLDS=[];
+try{HOLDS=JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){HOLDS=[];}
+function hSave(){try{localStorage.setItem(HKEY,JSON.stringify(HOLDS));}catch(e){}}
+function hLoad(url,cb,charset){
+  let done=false;
+  const finish=(err)=>{if(done)return;done=true;clearTimeout(t);s.remove();cb(err||null);};
+  const s=document.createElement('script');s.src=url;if(charset)s.charset=charset;
+  const t=setTimeout(()=>finish(new Error('请求超时')),3000);
+  s.onload=()=>finish(null);s.onerror=()=>finish(new Error('接口请求失败'));
+  document.head.appendChild(s);
+}
+function hFromPresets(k){
+  for(const c in PRESETS){if(c===k||PRESETS[c].name===k)return {code:c,name:PRESETS[c].name,mkt:''};}
+  return null;
+}
+function hResolve(q){
+  return new Promise((resolve,reject)=>{
+    const k=String(q||'').trim();
+    if(/^\d{6}$/.test(k)){resolve({code:k,name:'',mkt:(k[0]==='5'||k[0]==='6')?'sh':'sz'});return;}
+    if(!k){reject(new Error('请输入代码或名称'));return;}
+    const local0=hFromPresets(k)||((LATEST_ROW.rows||[]).find(r=>r.name===k)||null);
+    if(local0){resolve(local0);return;}
+    hLoad('https://smartbox.gtimg.cn/s3/?v=2&q='+encodeURIComponent(k)+'&t=all&_='+Date.now(),err=>{
+      const raw=window.v_hint;delete window.v_hint;
+      if(!err&&raw){
+        const a=String(raw).split('^')[0].split('~');
+        if(a.length>=3){
+          const name=a[2].replace(/\\u([0-9a-fA-F]{4})/g,(_,x)=>String.fromCharCode(parseInt(x,16)));
+          resolve({code:a[1],name:name,mkt:a[0]});return;
+        }
+      }
+      const local=hFromPresets(k)||((LATEST_ROW.rows||[]).find(r=>r.name===k)||null);
+      if(local){resolve(local);return;}
+      reject(new Error('名称解析失败（可直接输 6 位代码）'));
+    });
+  });
+}
+function hSnapQuote(code){
+  const r=(LATEST_ROW.rows||[]).find(x=>x.code===code);
+  if(!r)return null;
+  return {code:r.code,name:r.name,price:r.price,prev_close:r.prev_close,open:r.open,
+    pct:r.pct,time:LATEST_ROW.data_date||'',turnover:r.turnover,
+    amount_yi:(r.amount_wan||0)/1e4,avg:null,source:'snapshot'};
+}
+function hQuote(code,mkt){
+  return new Promise((resolve,reject)=>{
+    const sym=(mkt||((code[0]==='5'||code[0]==='6')?'sh':'sz'))+code;
+    hLoad('https://qt.gtimg.cn/q='+sym+'&_='+Date.now(),err=>{
+      const raw=window['v_'+sym];delete window['v_'+sym];
+      if(!err&&raw){
+        const a=String(raw).split('="')[1].replace(/";?\s*$/,'').split('~');
+        if(a.length>=44){
+          const price=+a[3],prev=+a[4],vol=+a[36],amt=+a[37];
+          resolve({code:a[2],name:a[1],price:price,prev_close:prev,open:+a[5],pct:+a[32],
+            time:a[30]||'',turnover:+a[38],vol_ratio:+a[43],
+            avg:vol>0?amt*1e4/(vol*100):null,amount_yi:amt/1e4,source:'live'});
+          return;
+        }
+      }
+      const r=hSnapQuote(code);
+      if(r){resolve(r);return;}
+      reject(new Error('腾讯行情实取失败'));
+    },'gbk');
+  });
+}
+function hToday(){const d=new Date();return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
+function hDeriveBase(q){return (q.time&&q.time.slice(0,8)===hToday())?q.prev_close:q.price;}
+function hCommit(r){
+  const msg=document.getElementById('entryMsg');
+  const code=r.code;
+  if(HOLDS.some(x=>x.code===code)){msg.innerHTML='<b class="o">该标的已录入</b>';return;}
+  const p=PRESETS[code]||{},sq=hSnapQuote(code),bh=hBaseOf(null,code);
+  HOLDS.push({code:code,name:r.name||p.name||(sq?sq.name:'')||code,
+    level:parseInt(document.getElementById('entryLevel').value,10),
+    base:bh.v,base_date:bh.date,avg_ref:p.avg_ref||null,stop_ref:p.stop_ref||null,manual_price:null});
+  hSave();renderHoldings();
+  msg.innerHTML='<b class="p">已录入 '+(r.name||p.name||(sq?sq.name:code))+' '+code+'</b>';
+  document.getElementById('entryKey').value='';
+}
+function addHolding(){
+  const msg=document.getElementById('entryMsg');
+  const k=String(document.getElementById('entryKey').value||'').trim();
+  if(!k){msg.innerHTML='<b class="o">请输入代码或名称</b>';return;}
+  if(/^\d{6}$/.test(k)){hCommit({code:k,name:'',mkt:(k[0]==='5'||k[0]==='6')?'sh':'sz'});return;}
+  const local=hFromPresets(k)||((LATEST_ROW.rows||[]).find(r=>r.name===k)||null);
+  if(local){hCommit(local);return;}
+  msg.textContent='解析名称中…';
+  hResolve(k).then(hCommit).catch(ex=>{msg.innerHTML='<b class="d">录入失败：'+hEsc(ex.message)+'</b>';});
+}
+function delHolding(code){HOLDS=HOLDS.filter(x=>x.code!==code);hSave();renderHoldings();}
+function hBaseOf(q,code){
+  const p=PRESETS[code]||{};
+  if(+p.base_close>0)return {v:+p.base_close,date:LATEST_ROW.data_date||''};
+  if(q&&+q.price>0)return {v:(q.time&&q.time.slice(0,8)===hToday())?q.prev_close:q.price,date:q.time?q.time.slice(0,8):''};
+  const sq=hSnapQuote(code);
+  if(sq&&+sq.price>0)return {v:sq.price,date:sq.time||''};
+  return {v:0,date:''};
+}
+function hManualPx(code,v){const x=HOLDS.find(y=>y.code===code);if(!x)return;const t=String(v).trim();x.manual_price=t===''?null:parseFloat(t);hSave();renderHoldings();}
+function hZoneOf(price,base){const r=(price/base-1)*100;return r>=7?'z20':r>=-2?'z10':r>=-5?'z5':'z0';}
+const HZ_META={z20:['超预期','100'],z10:['符合预期','70'],z5:['不及预期','40'],z0:['严重不及','0']};
+function hRenderOne(h,q,err){
+  const p=PRESETS[h.code]||{};
+  const b=p.buy||{};
+  const row=(LATEST_ROW.rows||[]).find(r=>r.code===h.code)||null;
+  let base=+h.base||0;
+  if(!base){const bh=hBaseOf(q,h.code);if(bh.v){base=bh.v;h.base=base;h.base_date=bh.date;hSave();}}
+  const hi=base*1.07,mid=base*0.98,lo=base*0.95;
+  const price=h.manual_price!=null?h.manual_price:(q?q.price:null);
+  const r=price!=null&&base>0?(price/base-1)*100:null;
+  const hit=r==null?'':hZoneOf(price,base);
+  const lvl=h.level===20?'板块龙头 → 轻仓':(h.level===5?'小板块龙头 → 几手':'降级票 → 只做T');
+  const lvlBadge=h.level===20?'b-red':(h.level===5?'b-orange':'b-gray');
+  const avg=h.avg_ref?hFix(h.avg_ref):hFix(base);
+  const stop=h.stop_ref?hFix(h.stop_ref):hFix(lo);
+  const seal=b.pullback_seal?hFix(b.pullback_seal):'封单达标';
+  const act=h.level===20
+    ? ['轻仓持有','持有 / 看封单','减仓','清仓']
+    : (h.level===5?['几手不加仓','咬住盯住','减半','清仓']:['不新买','反抽压力位 T 出','破关键位减半','破止损清']);
+  const zones=[
+    {k:'z20',act:act[0],range:'≥ '+hFix(hi)+'（+7.0%）'+(b.pullback_seal?' → 封 '+seal:' → 看封单'),
+     desc:h.level===0?'不新买，不因冲高越级加仓':
+       (p.name?'仍只是「'+hEsc(String(p.role||'').split('·')[0])+'」，不因连板升重仓。封 '+seal+' 且封单达标可持；炸板立刻减半，回封无力清'
+              :'过前高也不加仓；封板可持，炸板立刻减半、回封无力清')},
+    {k:'z10',act:act[1],range:hFix(mid)+' ~ '+hFix(hi)+'（'+avg+' 上方）',
+     desc:h.level===0?'反抽压力位 T 出':(h.level===5?'咬住盯住，不过前高减半':'高开不急卖；跌破 '+avg+' 减半，看同线强度决定去留')},
+    {k:'z5',act:act[2],range:hFix(lo)+' ~ '+hFix(mid)+'（破 '+avg+'）',
+     desc:h.level===0?'破关键位减半':'低开破均价＝资金兑现，减半；反抽 '+avg+' 不站回继续减'},
+    {k:'z0',act:act[3],range:'< '+hFix(lo)+'（−5.0%）',
+     desc:h.level===0?'破止损清':'断位无条件清；止损 '+stop}
+  ];
+  const chips=[];
+  if(q){
+    const dt=hMd(q.time.slice(0,8));
+    chips.push('<span class="chip '+(q.source==='live'?'':'warn')+'">'+(q.source==='live'?'腾讯实时 · ':'快照实取 · ')+(dt?dt+' ':'')+hFix(q.price)+'</span>');
+    if(row&&row.limit_up)chips.push('<span class="chip hot">'+(row.lbc>=2?row.lbc+'板':'首板')+' · '+hEsc(String(row.fbt||'—'))+' 封</span>');
+    if(row&&row.fund>0)chips.push('<span class="chip hot">封单 '+(row.fund/1e8).toFixed(2)+' 亿</span>');
+    chips.push('<span class="chip">换手 '+q.turnover.toFixed(2)+'%</span>');
+    chips.push('<span class="chip">成交 '+q.amount_yi.toFixed(2)+' 亿</span>');
+    if(row&&row.lbc>=2)chips.push('<span class="chip">均价 '+avg+'</span>');
+  }else{
+    chips.push('<span class="chip warn">[MISSING] 无实取行情'+(err?'（'+hEsc(err.message)+'）':'')+' · 应急手填 <input type="number" step="0.01" placeholder="现价" value="'+(h.manual_price!=null?h.manual_price:'')+'" style="width:66px;padding:1px 4px;font-size:11px" onchange="hManualPx(\''+h.code+'\',this.value)"></span>');
+  }
+  if(base<=0){
+    return '<div class="hold-card"><div class="hc-head"><span class="badge b-blue">持仓 · '+hEsc(h.name)+'</span>'+
+      '<span class="hc-name">'+hEsc(h.name)+'</span><span class="hc-code">'+hEsc(h.code)+'</span>'+
+      '<span class="hc-right"><button class="hc-btn" onclick="delHolding(\''+h.code+'\')">删除</button></span></div>'+
+      '<div class="chips"><span class="chip warn">[MISSING] 基准价无实取来源，无法分档 · 请点「刷新行情」或重跑快照</span></div></div>';
+  }
+  const minGap=b.min_gap_pct!=null?b.min_gap_pct:0;
+  const maxGap=b.max_abs_pct!=null?b.max_abs_pct:7;
+  const expHead=minGap>0?('高开 +'+minGap+'% ~ +'+maxGap+'%'):('常态 +0% ~ +'+maxGap+'%');
+  const expBody='即 '+hFix(base*(1+minGap/100))+' ~ '+hFix(base*(1+maxGap/100))+
+    (p.name?' | '+b.summary:' | 按最近交易日收盘基准 '+hFix(base)+' 判定，盘中现价落档即执行对应动作');
+  const dayPct=q?((h.manual_price!=null&&q.prev_close>0)?(price/q.prev_close-1)*100:q.pct):null;
+  const nowTag=r==null?'<span class="mini">现价待取</span>'
+    :'<span class="hc-now '+(dayPct!=null&&dayPct<0?'d':'u')+'">现价 '+hFix(price)+(dayPct!=null?'（'+hPct(dayPct)+'）':'')+' → 落入【'+HZ_META[hit][0]+' '+HZ_META[hit][1]+' 分】</span>';
+  return '<div class="hold-card">'+
+    '<div class="hc-head"><span class="badge b-blue">持仓 · '+hEsc(h.name)+'</span>'+
+      '<span class="hc-name">'+hEsc(h.name)+'</span><span class="hc-code">'+hEsc(h.code)+'</span>'+
+      '<span class="badge '+lvlBadge+'">'+lvl+'</span>'+nowTag+
+      '<span class="hc-right"><button class="hc-btn" onclick="delHolding(\''+h.code+'\')">删除</button></span></div>'+
+    '<div class="chips">'+chips.join('')+'</div>'+
+    '<div class="hc-expect"><span class="eh">下一交易日正常预期 · 百分制分档</span><span class="ev">'+expHead+'</span><div class="ed">'+hEsc(expBody)+'</div></div>'+
+    '<div class="grid2">'+zones.map(z=>
+      '<div class="zone '+z.k+(hit===z.k?' hit':'')+'"><div class="z-top"><span class="z-left"><span class="z-title">'+HZ_META[z.k][0]+'</span>'+
+      '<span class="z-act badge '+(z.k==='z20'?'b-red':z.k==='z10'?'b-blue':z.k==='z5'?'b-orange':'b-green')+'">'+z.act+'</span></span>'+
+      '<span class="z-score">'+HZ_META[z.k][1]+' 分</span></div>'+
+      '<div class="z-range">'+z.range+'</div><div class="mini">'+z.desc+'</div></div>').join('')+
+    '</div></div>';
+}
+function renderHoldings(){
+  const box=document.getElementById('holdingList');
+  const badge=document.getElementById('holdCountBadge');
+  badge.textContent=HOLDS.length?('已录入 '+HOLDS.length+' 只'):'当前未录入持仓';
+  badge.className='badge '+(HOLDS.length?'b-blue':'b-gray');
+  box.innerHTML=HOLDS.map(h=>'<div id="hc_'+h.code+'">'+hRenderOne(h,hSnapQuote(h.code),null)+'</div>').join('');
+  HOLDS.forEach(h=>{
+    hQuote(h.code).then(q=>{
+      const el=document.getElementById('hc_'+h.code);if(el&&q.source==='live')el.innerHTML=hRenderOne(h,q,null);
+    }).catch(()=>{});
+  });
+}
+function refreshHoldings(){if(HOLDS.length)renderHoldings();}
+renderHoldings();
+function hSpark(pts,prev,up){
+  if(!pts||pts.length<2)return '<span class="mini">[MISSING] 分时未取到</span>';
+  const W=300,H=42,p=4;
+  let lo=Math.min.apply(null,pts),hi=Math.max.apply(null,pts);
+  if(prev!=null){lo=Math.min(lo,prev);hi=Math.max(hi,prev);}
+  const pad=(hi-lo)*0.12||0.01;lo-=pad;hi+=pad;
+  const y=v=>H-p-(v-lo)/(hi-lo)*(H-2*p);
+  const x=i=>i/(pts.length-1)*W;
+  const poly=pts.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  const col=up?'var(--red)':'var(--green)';
+  const dash=prev!=null?'<line x1="0" y1="'+y(prev).toFixed(1)+'" x2="'+W+'" y2="'+y(prev).toFixed(1)+'" stroke="var(--text-light)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>':'';
+  const last=pts[pts.length-1];
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+dash+
+    '<polyline points="'+poly+'" fill="none" stroke="'+col+'" stroke-width="1.7" stroke-linejoin="round"/>'+
+    '<circle cx="'+W+'" cy="'+y(last).toFixed(1)+'" r="2" fill="'+col+'"/></svg>';
+}
+let mbAll=false;
+function renderMinuteBoard(){
+  const box=document.getElementById('minuteBoard');if(!box)return;
+  const foot=document.getElementById('mbFoot');
+  const fc=document.getElementById('sectorFundChips');
+  const ft=SD.sector_fund_top||[];
+  if(fc)fc.innerHTML='<span class="mini">资金最强方向：</span>'+ft.map(x=>
+    '<span class="chip '+(x.net_yi>=0?'hot':'cool')+'">'+hEsc(x.name)+' <b class="'+(x.net_yi>=0?'u':'d')+'">'+
+    (x.net_yi>=0?'+':'')+x.net_yi.toFixed(2)+'亿</b></span>').join('');
+  const arr=SD.sector_strength||[],MIN=SD.minute||{},CUT='10:00:00';
+  const hYi=v=>(v==null||!isFinite(+v))?'—':(+v).toFixed(2)+'亿';
+  const hTurn=v=>(v==null||!isFinite(+v))?'—':(+v).toFixed(2)+'%';
+  const COLS=['名称','分时','涨幅','板数','首次封板','封单','换手','流通市值','总市值','成交额'];
+  const head='<div class="mb-grid mb-cols">'+COLS.map(c=>'<span class="mb-cell">'+c+'</span>').join('')+'</div>';
+  if(!arr.length){box.innerHTML='<div class="mini" style="padding:10px 0">本轮涨停池无实取明细，无法生成分时梯队</div>';if(foot)foot.innerHTML='';return;}
+  const allStocks=arr.reduce((n,g)=>n+(g.stocks||[]).length,0);
+  const earlyStocks=arr.reduce((n,g)=>n+(g.stocks||[]).filter(s=>String(s.fbt||'')<CUT).length,0);
+  const shown=arr.map((g,gi)=>({
+    g:g, gi:gi,
+    stocks:(g.stocks||[]).slice().filter(s=>mbAll||String(s.fbt||'')<CUT)
+      .sort((a,b)=>String(a.fbt||'').localeCompare(String(b.fbt||'')))
+  })).filter(x=>x.stocks.length);
+  box.innerHTML=shown.map(x=>{
+    const g=x.g,stocks=x.stocks;
+    const sealShown=stocks.reduce((n,s)=>n+(+s.fund_yi||0),0);
+    const partial=stocks.length<g.count;
+    const fund=g.net_yi==null?('封单合计 '+sealShown.toFixed(2)+'亿'+(partial?'（10:00前）':''))
+      :('主力 '+(g.net_yi>=0?'+':'')+g.net_yi.toFixed(2)+'亿');
+    const fcls=g.net_yi==null?'':(g.net_yi>=0?'u':'d');
+    const rows=stocks.map(s=>{
+      const m=MIN[s.code]||null;
+      const late=String(s.fbt||'')>=CUT?'<span class="mb-late">10点后</span>':'';
+      return '<div class="mb-grid mb-row">'+
+        '<div class="mb-cell"><div class="mb-name">'+hEsc(s.name)+'</div><div class="mb-code">'+hEsc(s.code)+'</div></div>'+
+        '<div class="mb-chart">'+hSpark(m&&m.pts,m&&m.prev,s.pct>=0)+'</div>'+
+        '<div class="mb-cell mb-pct '+(s.pct>=0?'u':'d')+'">'+hPct(s.pct)+'</div>'+
+        '<div class="mb-cell mb-num">'+(s.lbc>=2?s.lbc+'板':'首板')+'</div>'+
+        '<div class="mb-cell">'+hEsc(s.fbt)+late+'</div>'+
+        '<div class="mb-cell mb-num u">'+hYi(s.fund_yi)+'</div>'+
+        '<div class="mb-cell">'+hTurn(s.turnover)+'</div>'+
+        '<div class="mb-cell">'+hYi(s.float_mv)+'</div>'+
+        '<div class="mb-cell">'+hYi(s.total_mv)+'</div>'+
+        '<div class="mb-cell">'+hYi(s.amount_yi)+'</div></div>';
+    }).join('');
+    const lb=g.board_label||'观察';
+    const lbCls=lb==='强主线'?'b-red':lb==='中继休整'?'b-blue':lb==='退潮'?'b-green':'b-orange';
+    const scoreLine='<div class="mb-scores">'+
+      '<span class="score-item">当日强度 <b>'+(g.day_score==null?'—':g.day_score)+'</b></span>'+
+      '<span class="score-item">趋势强度 <b>'+(g.trend_score==null?'—':g.trend_score)+'</b>'+
+        (g.trend_coverage?'<span class="mini"> · 实取 '+hEsc(g.trend_coverage)+'</span>':'')+'</span>'+
+      '<span class="badge '+lbCls+'">'+hEsc(lb)+'</span>'+
+      '<span class="mini">'+hEsc((g.evidence||[]).join('；'))+'</span></div>';
+    return '<div class="mb-group"><div class="mb-head"><span class="mb-rank">'+(x.gi+1)+'</span>'+
+      '<span class="mb-title">'+hEsc(g.name)+'</span>'+
+      '<span class="chip">'+(partial?'10:00前 '+stocks.length+' / '+g.count+' 只':'涨停 '+g.count+' 只')+'</span>'+
+      '<span class="mb-fund '+fcls+'">'+fund+'</span></div>'+
+      scoreLine+'<div class="mb-scroll">'+head+rows+'</div></div>';
+  }).join('');
+  if(foot){
+    const late=allStocks-earlyStocks;
+    foot.innerHTML=late>0
+      ? '<button class="mb-expand" onclick="toggleMinuteAll()">'+
+        (mbAll?'收起 · 仅看 10:00 前封板（'+earlyStocks+' 只）'
+              :'点击展开当日全部封板（另 '+late+' 只为 10:00 后封板 · 共 '+allStocks+' 只）')+'</button>'
+      : '<div class="mini" style="margin-top:6px">当日全部 '+allStocks+' 只涨停均在 10:00 前封板</div>';
+  }
+}
+function toggleMinuteAll(){mbAll=!mbAll;renderMinuteBoard();}
+renderMinuteBoard();
+function renderLadder20(){
+  const box=document.getElementById('ladder20');if(!box)return;
+  const foot=document.getElementById('ladderFoot');
+  const wrap=document.getElementById('ladderWrap');
+  const tip=document.getElementById('ladderTip');
+  const meta=SD.ladder20||{},asc=meta.rows||[],rows=asc.slice().reverse(); // 横轴左新右旧
+  if(!rows.length){box.innerHTML='<div class="mini" style="padding:10px 0">[数据缺失] 近15日连板高度历史未落盘</div>';if(foot)foot.innerHTML='';return;}
+  const prevHi={};asc.forEach((r,i)=>{if(i>0)prevHi[r.date]=asc[i-1].hi;});
+  const W=1000,H=286,L=42,R=52,T=34,B=36,pw=W-L-R,ph=H-T-B;
+  const maxV=Math.max(6,Math.max.apply(null,rows.map(r=>Math.max(r.hi||0,r.sec||0,r.cy||0))));
+  const xs=rows.map((_,i)=>rows.length===1?L+pw/2:L+pw*i/(rows.length-1));
+  const step=rows.length>1?pw/(rows.length-1):0;
+  const yv=v=>T+ph*(1-(v||0)/maxV);
+  const SERIES=[
+    {key:'hi',name:'连板高度',color:'var(--red)',names:'hi_names'},
+    {key:'sec',name:'次高高度',color:'var(--orange)',names:'sec_names'},
+    {key:'cy',name:'创业板高度',color:'var(--primary)',names:'cy_names',total:'cy_total'}
+  ];
+  function smooth(pts){
+    if(pts.length<2)return pts.length?'M'+pts[0][0]+','+pts[0][1]:'';
+    let d='M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);
+    for(let i=0;i<pts.length-1;i++){
+      const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+      const c1x=p1[0]+(p2[0]-p0[0])/6,c1y=Math.max(T,Math.min(T+ph,p1[1]+(p2[1]-p0[1])/6));
+      const c2x=p2[0]-(p3[0]-p1[0])/6,c2y=Math.max(T,Math.min(T+ph,p2[1]-(p3[1]-p1[1])/6));
+      d+=' C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+    }
+    return d;
+  }
+  let svg='<svg class="lh-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="近15日连板高度折线图">';
+  for(let v=0;v<=maxV;v++){
+    const y=yv(v).toFixed(1);
+    svg+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="var(--card-border)" stroke-width="1"'+(v===0?'':' stroke-dasharray="3 4"')+'/>';
+    svg+='<text x="'+(L-9)+'" y="'+(Number(y)+3.5)+'" text-anchor="end" font-size="10.5" fill="var(--text-light)">'+v+'</text>';
+  }
+  rows.forEach((r,i)=>{
+    svg+='<text x="'+xs[i].toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" fill="'+(i===rows.length-1?'var(--text)':'var(--text-secondary)')+'"'+(i===rows.length-1?' font-weight="700"':'')+'>'+hEsc(r.date.slice(5).replace('-','/'))+'</text>';
+  });
+  let hiLabels='';
+  SERIES.forEach(s=>{
+    const pts=rows.map((r,i)=>[xs[i],yv(r[s.key]||0)]);
+    svg+='<path d="'+smooth(pts)+'" fill="none" stroke="'+s.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    pts.forEach(p=>{svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.8" fill="'+s.color+'" stroke="var(--card-bg)" stroke-width="1.3"/>';});
+    const last=pts[pts.length-1];
+    svg+='<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="4.2" fill="'+s.color+'" stroke="var(--card-bg)" stroke-width="1.6"/>';
+    if(s.key!=='hi'){
+      svg+='<text x="'+(last[0]+9).toFixed(1)+'" y="'+(last[1]+3.8).toFixed(1)+'" font-size="11.5" font-weight="800" fill="'+s.color+'">'+rows[rows.length-1][s.key]+'</text>';
+    }else{
+      // 仅最高板龙头名称常驻，最后统一置于最上层；其余代表个股在悬停浮层中显示
+      const halo='paint-order="stroke" stroke="var(--card-bg)" stroke-width="3" stroke-linejoin="round"';
+      hiLabels=rows.map((r,i)=>{
+        const names=(r.hi_names||[]).slice(0,2);
+        if(!names.length)return '';
+        if((r.hi_names||[]).length>2)names[1]=names[1]+' 等'+r.hi_names.length+'只';
+        const x=pts[i][0],y=pts[i][1];
+        const anchor=i===rows.length-1?'end':'middle';
+        const tx=i===rows.length-1?(x-8).toFixed(1):x.toFixed(1);
+        return names.map((nm,j)=>'<text x="'+tx+'" y="'+(y-10-j*11).toFixed(1)+'" text-anchor="'+anchor+'" font-size="10" font-weight="700" fill="'+s.color+'" '+halo+'>'+hEsc(nm)+'</text>').join('');
+      }).join('');
+    }
+  });
+  svg+=hiLabels;
+  svg+='<g id="lhHover" style="display:none">'+
+       '<line id="lhGuide" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--text-light)" stroke-width="1.2" stroke-dasharray="4 3"/>'+
+       SERIES.map(s=>'<circle id="lhD_'+s.key+'" r="5.5" fill="'+s.color+'" stroke="var(--card-bg)" stroke-width="2"/>').join('')+
+       '</g><rect id="lhHit" x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="transparent"/>';
+  svg+='</svg>';
+  box.innerHTML=svg;
+  const fmtNames=(arr,total)=>{
+    if(!arr||!arr.length)return '—';
+    return arr.slice(0,3).join(' · ')+((total||arr.length)>3?' 等'+(total||arr.length)+'只':'');
+  };
+  const hit=document.getElementById('lhHit'),hoverG=document.getElementById('lhHover'),guide=document.getElementById('lhGuide');
+  function showAt(clientX){
+    if(!hit||!tip||!wrap)return;
+    const rect=hit.getBoundingClientRect(),scaleX=rect.width/pw;
+    let idx=Math.round((clientX-rect.left)/scaleX/step);
+    idx=Math.max(0,Math.min(rows.length-1,idx));
+    const r=rows[idx],x=xs[idx];
+    guide.setAttribute('x1',x);guide.setAttribute('x2',x);
+    SERIES.forEach(s=>{const c=document.getElementById('lhD_'+s.key);if(c){c.setAttribute('cx',x);c.setAttribute('cy',yv(r[s.key]||0));}});
+    hoverG.style.display='';
+    const prev=prevHi[r.date]==null?null:prevHi[r.date];
+    const diff=prev==null?'':(r.hi-prev>0?' +'+(r.hi-prev):r.hi-prev<0?' '+(r.hi-prev):' 持平');
+    tip.innerHTML='<div class="lh-td">'+hEsc(r.date)+(r.date===asc[asc.length-1].date?' · 最新':'')+'<span>较前日'+hEsc(diff)+'</span></div>'+
+      SERIES.map(s=>'<div class="lh-tr"><i class="lh-dot '+s.key+'"></i>'+s.name+' <b>'+(r[s.key]||0)+' 板</b></div>'+
+        '<div class="lh-tn">'+hEsc(fmtNames(r[s.names],s.total?r[s.total]:null))+'</div>').join('');
+    tip.style.display='block';
+    const px=x*scaleX,tw=tip.offsetWidth||210,leftMin=wrap.scrollLeft+6,leftMax=wrap.scrollLeft+wrap.clientWidth-tw-6;
+    let left=px+14;
+    if(left+tw>leftMax)left=px-tw-14;
+    tip.style.left=Math.round(Math.max(leftMin,Math.min(leftMax,left)))+'px';
+    tip.style.top='12px';
+  }
+  function hide(){if(hoverG)hoverG.style.display='none';if(tip)tip.style.display='none';}
+  if(hit){
+    hit.addEventListener('mousemove',e=>showAt(e.clientX));
+    hit.addEventListener('mouseleave',hide);
+    hit.addEventListener('touchstart',e=>{if(e.touches[0])showAt(e.touches[0].clientX);},{passive:true});
+    hit.addEventListener('touchmove',e=>{if(e.touches[0])showAt(e.touches[0].clientX);},{passive:true});
+    if(wrap)wrap.addEventListener('touchstart',e=>{if(!e.target.closest('#lhHit'))hide();},{passive:true});
+  }
+  const maxHi=Math.max.apply(null,asc.map(r=>r.hi||0));
+  const peaks=asc.filter(r=>r.hi===maxHi).map(r=>r.date.slice(5).replace('-','/')+' '+(r.hi_names||[]).join('/'));
+  const peakEl=document.getElementById('ladderPeak');
+  if(peakEl)peakEl.innerHTML='峰值 <b class="u">'+maxHi+' 板</b>（'+hEsc(peaks.join('；'))+'）';
+  const last=asc[asc.length-1];
+  foot.innerHTML='<div class="lh-note">区间 '+hEsc(asc[0].date)+' ~ '+hEsc(last.date)+
+    ' · 最新 '+hEsc(last.date.slice(5))+'：最高 <b>'+last.hi+' 板</b> / 次高 '+last.sec+' 板 / 创业板 '+last.cy+' 板</div>'+
+    '<div class="lh-note mini">来源：'+hEsc(meta.source_note||'')+
+    ' 连板高度反映当日市场空间与接力情绪，非个股买卖依据。</div>';
+}
+renderLadder20();
+</script>
+</body>
+</html>
