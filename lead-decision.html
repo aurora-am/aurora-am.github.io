@@ -509,8 +509,20 @@ const hEsc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const hFix=v=>(Math.round(v*100)/100).toFixed(2);
 const hPct=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
 const hMd=d=>d&&d.length===8?(d.slice(4,6)+'/'+d.slice(6,8)):(d||'');
+const HSEED='dragon_head_holdings_seed_v1';
 let HOLDS=[];
 try{HOLDS=JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){HOLDS=[];}
+// 首次打开默认录入天融信（数据全部取自 pool.json 注入的 presets，不硬编码价格）；删除后不复活
+try{
+  if(!localStorage.getItem(HSEED)&&!HOLDS.some(x=>x.code==='002212')){
+    const p=PRESETS['002212']||{};
+    HOLDS.push({code:'002212',name:p.name||'天融信',level:20,
+      base:+p.base_close||0,base_date:LATEST_ROW.data_date||'',
+      avg_ref:p.avg_ref||null,stop_ref:p.stop_ref||null,manual_price:null});
+    localStorage.setItem(HKEY,JSON.stringify(HOLDS));
+  }
+  localStorage.setItem(HSEED,'1');
+}catch(e){}
 function hSave(){try{localStorage.setItem(HKEY,JSON.stringify(HOLDS));}catch(e){}}
 function hLoad(url,cb,charset){
   let done=false;
