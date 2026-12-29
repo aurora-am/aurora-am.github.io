@@ -1150,21 +1150,69 @@ const hEsc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const hFix=v=>(Math.round(v*100)/100).toFixed(2);
 const hPct=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
 const hMd=d=>d&&d.length===8?(d.slice(4,6)+'/'+d.slice(6,8)):(d||'');
-const HSEED='dragon_head_holdings_seed_v1';
-let HOLDS=[];
+const HSEED='dragon_head_holdings_seed_v1';      // 旧版种子标记（仅兼容迁移）
+const HSEED2='dragon_head_holdings_seed_dismissed_v1';
+const SEED_CODE='002439',SEED_NAME='启明星辰';
+// 本地真源库 API：本地打开时直连 SQLite（intraday_holding），公网静态页降级浏览器暂存
+const DB_API=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')
+  ?'http://127.0.0.1:8766/api/holdings':'';
+let HOLDS=[],HDB_OK=false,H_SHOULD_SEED=false;
 try{HOLDS=JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){HOLDS=[];}
-// 首次打开默认录入天融信（数据全部取自 pool.json 注入的 presets，不硬编码价格）；删除后不复活
-try{
-  if(!localStorage.getItem(HSEED)&&!HOLDS.some(x=>x.code==='002212')){
-    const p=PRESETS['002212']||{};
-    HOLDS.push({code:'002212',name:p.name||'天融信',level:20,
-      base:0,base_date:'',base_basis:'',base_mode:'',
-      avg_ref:p.avg_ref||null,stop_ref:p.stop_ref||null,manual_price:null});
-    localStorage.setItem(HKEY,JSON.stringify(HOLDS));
-  }
-  localStorage.setItem(HSEED,'1');
-}catch(e){}
 function hSave(){try{localStorage.setItem(HKEY,JSON.stringify(HOLDS));}catch(e){}}
+function hLocalDismissed(){try{return localStorage.getItem(HSEED2)==='1';}catch(e){return false;}}
+function hDbReq(method,path,body){
+  if(!DB_API)return Promise.resolve(null);
+  return fetch(DB_API+(path||''),{method:method,
+    headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+    .then(r=>r.ok?r.json():null).catch(()=>null);
+}
+function hApplyDb(d){
+  if(!d||!d.ok)return false;
+  HDB_OK=true;
+  HOLDS=(d.holdings||[]).map(x=>Object.assign({},x));
+  H_SHOULD_SEED=!!d.should_seed;
+  hSave();if(typeof renderHoldings==='function')renderHoldings();
+  return true;
+}
+function hInitHoldings(){
+  let local=[];try{local=JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){}
+  HOLDS=local;
+  if(!DB_API){
+    if(!hLocalDismissed()&&!HOLDS.some(x=>x.code===SEED_CODE)){
+      HOLDS.push({code:SEED_CODE,name:SEED_NAME,level:20,base:0,
+        base_date:'',base_basis:'',base_mode:'',avg_ref:null,stop_ref:null,manual_price:null,is_seed:1});
+      hSave();
+    }
+    renderHoldings();return;
+  }
+  hDbReq('GET').then(d=>{
+    if(!d||!d.ok){HDB_OK=false;renderHoldings();return null;}
+    // 首次接入：把浏览器已有持仓迁入 SQLite 真源库（启明星辰标记为默认种子）
+    if(!(d.holdings||[]).length&&local.length&&!d.seed_dismissed){
+      return hDbReq('POST','',{holdings:local.map(x=>({
+        code:x.code,name:x.name,level:x.level,base:x.base,base_date:x.base_date,
+        base_basis:x.base_basis,base_mode:x.base_mode,avg_ref:x.avg_ref,
+        stop_ref:x.stop_ref,manual_price:x.manual_price,
+        is_seed:x.code===SEED_CODE?1:0}))}).then(hApplyDb);
+    }
+    return hApplyDb(d);
+  }).then(()=>{
+    if(HDB_OK&&H_SHOULD_SEED&&!HOLDS.some(x=>x.code===SEED_CODE)){
+      hQuote(SEED_CODE).then(q=>{
+        const e=hExpectedBase(q);
+        return hDbReq('POST','',{code:SEED_CODE,name:q.name||SEED_NAME,level:20,
+          base:e?e.v:null,base_date:e?e.date:'',base_basis:e?e.basis:'',base_mode:e?e.mode:'',
+          avg_ref:null,stop_ref:null,manual_price:null,is_seed:1}).then(hApplyDb);
+      }).catch(()=>{});
+    }
+  });
+}
+function hDbSyncItem(h){
+  if(!DB_API)return Promise.resolve(null);
+  return hDbReq('POST','',{code:h.code,name:h.name,level:h.level,base:h.base,
+    base_date:h.base_date,base_basis:h.base_basis,base_mode:h.base_mode,
+    avg_ref:h.avg_ref,stop_ref:h.stop_ref,manual_price:h.manual_price,is_seed:0});
+}
 function hLoad(url,cb,charset){
   let done=false;
   const finish=(err)=>{if(done)return;done=true;clearTimeout(t);s.remove();cb(err||null);};
@@ -1334,6 +1382,8 @@ function hSyncBase(h,q){
   if(!e)return null;
   if(Math.abs((+h.base||0)-e.v)>0.005||h.base_mode!==e.mode||h.base_basis!==e.basis||h.base_date!==e.date){
     h.base=e.v;h.base_date=e.date;h.base_basis=e.basis;h.base_mode=e.mode;hSave();
+    if(DB_API)hDbReq('PATCH','/'+encodeURIComponent(h.code),
+      {base:e.v,base_date:e.date,base_basis:e.basis,base_mode:e.mode});
   }
   return e;
 }
@@ -1344,7 +1394,8 @@ function hCommit(r){
   const p=PRESETS[code]||{},sq=hSnapQuote(code),bh=hBaseOf(null,code);
   const item={code:code,name:r.name||p.name||(sq?sq.name:'')||code,
     level:parseInt(document.getElementById('entryLevel').value,10),
-    base:bh.v,base_date:bh.date,avg_ref:p.avg_ref||null,stop_ref:p.stop_ref||null,manual_price:null};
+    base:bh.v,base_date:bh.date,base_basis:bh.basis,base_mode:bh.mode,
+    avg_ref:p.avg_ref||null,stop_ref:p.stop_ref||null,manual_price:null,is_seed:0};
   HOLDS.push(item);hSave();renderHoldings();
   msg.innerHTML='<b class="p">已录入 '+hEsc(item.name)+' '+code+' · 正在加载实时行情…</b>';
   document.getElementById('entryKey').value='';
@@ -1356,7 +1407,11 @@ function hCommit(r){
     hSave();
     const el=document.getElementById('hc_'+code);
     if(el)el.innerHTML=hRenderOne(h,q,null);
-    msg.innerHTML='<b class="p">已录入 '+hEsc(h.name)+' '+code+' · '+hFix(q.price)+' '+hPct(q.pct)+'（实时已加载）</b>';
+    msg.innerHTML='<b class="p">已录入 '+hEsc(h.name)+' '+code+' · '+hFix(q.price)+' '+hPct(q.pct)+'（实时已加载，正在写入数据库…）</b>';
+    hDbSyncItem(h).then(d=>{
+      if(hApplyDb(d))msg.innerHTML='<b class="p">已录入 '+hEsc(h.name)+' '+code+' · '+hFix(q.price)+' '+hPct(q.pct)+'（已存入数据库，刷新不丢）</b>';
+      else if(DB_API)msg.innerHTML='<b class="o">已录入 '+hEsc(h.name)+' · 数据库未连接，仅浏览器暂存</b>';
+    });
   }).catch(ex=>{
     const el=document.getElementById('hc_'+code),h=HOLDS.find(x=>x.code===code);
     if(el&&h)el.innerHTML=hRenderOne(h,null,ex);
@@ -1373,7 +1428,17 @@ function addHolding(){
   msg.textContent='解析名称中…';
   hResolve(k).then(hCommit).catch(ex=>{msg.innerHTML='<b class="d">录入失败：'+hEsc(ex.message)+'</b>';});
 }
-function delHolding(code){HOLDS=HOLDS.filter(x=>x.code!==code);hSave();renderHoldings();}
+function delHolding(code){
+  HOLDS=HOLDS.filter(x=>x.code!==code);hSave();
+  // 删除默认种子后本地与数据库都记「已删除」，刷新/重启永不复活
+  if(code===SEED_CODE){try{localStorage.setItem(HSEED2,'1');}catch(e){}}
+  renderHoldings();
+  const msg=document.getElementById('entryMsg');
+  if(DB_API)hDbReq('DELETE','/'+encodeURIComponent(code)).then(d=>{
+    if(hApplyDb(d)&&msg)msg.innerHTML='<b class="p">已删除 '+hEsc(code)+'（数据库同步删除，默认种子不再展示）</b>';
+    else if(msg)msg.innerHTML='<b class="o">已删除 '+hEsc(code)+'，但数据库未连接，仅浏览器暂存删除</b>';
+  });
+}
 function hBaseOf(q,code){
   const e=hExpectedBase(q);
   if(e)return {v:e.v,date:e.date,basis:e.basis,mode:e.mode};
@@ -1383,7 +1448,11 @@ function hBaseOf(q,code){
   if(+p.base_close>0)return {v:+p.base_close,date:p.base_date||'',basis:p.base_basis||'close',mode:p.base_mode||'next'};
   return {v:0,date:'',basis:'',mode:''};
 }
-function hManualPx(code,v){const x=HOLDS.find(y=>y.code===code);if(!x)return;const t=String(v).trim();x.manual_price=t===''?null:parseFloat(t);hSave();renderHoldings();}
+function hManualPx(code,v){
+  const x=HOLDS.find(y=>y.code===code);if(!x)return;
+  const t=String(v).trim();x.manual_price=t===''?null:parseFloat(t);hSave();renderHoldings();
+  if(DB_API)hDbReq('PATCH','/'+encodeURIComponent(code),{manual_price:x.manual_price});
+}
 function hZoneOf(price,base){const r=(price/base-1)*100;return r>=7?'z20':r>=-2?'z10':r>=-5?'z5':'z0';}
 const HZ_META={z20:['超预期','100'],z10:['符合预期','70'],z5:['不及预期','40'],z0:['严重不及','0']};
 function hRenderOne(h,q,err){
@@ -1469,7 +1538,7 @@ function hRenderOne(h,q,err){
 function renderHoldings(){
   const box=document.getElementById('holdingList');
   const badge=document.getElementById('holdCountBadge');
-  badge.textContent=HOLDS.length?('已录入 '+HOLDS.length+' 只'):'当前未录入持仓';
+  badge.textContent=HOLDS.length?((DB_API?(HDB_OK?'数据库已存 ':'数据库待连 '):'浏览器暂存 ')+HOLDS.length+' 只'):'当前未录入持仓';
   badge.className='badge '+(HOLDS.length?'b-blue':'b-gray');
   box.innerHTML=HOLDS.map(h=>'<div id="hc_'+h.code+'">'+hRenderOne(h,hSnapQuote(h.code),null)+'</div>').join('');
   HOLDS.forEach(h=>{
@@ -1486,7 +1555,7 @@ function renderHoldings(){
   });
 }
 function refreshHoldings(){if(HOLDS.length)renderHoldings();}
-renderHoldings();
+hInitHoldings();
 function hSpark(pts,prev,up){
   if(!pts||pts.length<2)return '<span class="mini">[MISSING] 分时未取到</span>';
   const W=300,H=42,p=4;
