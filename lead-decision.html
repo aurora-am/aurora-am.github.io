@@ -599,7 +599,7 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
       _busyQ=false,_busyF=false,_busyM=false,_busyQAt=0,
       _lastOkQ=0,_errUntil=0;
   const hmNow=()=>{const d=new Date();return d.getHours()*100+d.getMinutes();};
-  const hmsNow=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
+  const hmsNow=()=>{const d=new Date();return d.getHours()*10000+d.getMinutes()*100+d.getSeconds();};
   const isTradeDay=()=>{const w=new Date().getDay();return w>=1&&w<=5;};
   // 只在交易日 09:15-11:30 / 13:00-15:00 刷新；收盘后一律定格 15:00
   const inSession=()=>{const s=hmsNow();
