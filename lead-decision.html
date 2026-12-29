@@ -1394,9 +1394,11 @@ function hRenderOne(h,q,err){
   if(q){const e=hSyncBase(h,q);if(e)base=e.v;}
   if(!base){const bh=hBaseOf(q,h.code);if(bh.v){base=bh.v;h.base=base;h.base_date=bh.date;h.base_basis=bh.basis;h.base_mode=bh.mode;hSave();}}
   const hi=base*1.07,mid=base*0.98,lo=base*0.95;
+  const isNext=(q?hQuoteState(q).mode:(h.base_mode||'next'))==='next';
   const price=h.manual_price!=null?h.manual_price:(q?q.price:null);
   const r=price!=null&&base>0?(price/base-1)*100:null;
-  const hit=r==null?'':hZoneOf(price,base);
+  // 收盘后未手填次日价/未取到次日行情前不预选档位，避免把当日涨幅混作次日落档
+  const hit=r==null?'':(isNext&&h.manual_price==null?'':hZoneOf(price,base));
   const lvl=h.level===20?'板块龙头 → 轻仓':(h.level===5?'小板块龙头 → 几手':'降级票 → 只做T');
   const lvlBadge=h.level===20?'b-red':(h.level===5?'b-orange':'b-gray');
   const avg=h.avg_ref?hFix(h.avg_ref):hFix(base);
@@ -1426,8 +1428,9 @@ function hRenderOne(h,q,err){
     chips.push('<span class="chip">换手 '+q.turnover.toFixed(2)+'%</span>');
     chips.push('<span class="chip">成交 '+q.amount_yi.toFixed(2)+' 亿</span>');
     if(row&&row.lbc>=2)chips.push('<span class="chip">均价 '+avg+'</span>');
+    if(isNext)chips.push('<span class="chip">次日开盘试算 <input type="number" step="0.01" placeholder="输入次日价" value="'+(h.manual_price!=null?h.manual_price:'')+'" style="width:74px;padding:1px 4px;font-size:11px" onchange="hManualPx(\''+h.code+'\',this.value)"></span>');
   }else{
-    chips.push('<span class="chip warn">[MISSING] 无实取行情'+(err?'（'+hEsc(err.message)+'）':'')+' · 应急手填 <input type="number" step="0.01" placeholder="现价" value="'+(h.manual_price!=null?h.manual_price:'')+'" style="width:66px;padding:1px 4px;font-size:11px" onchange="hManualPx(\''+h.code+'\',this.value)"></span>');
+    chips.push('<span class="chip warn">[MISSING] 无实取行情'+(err?'（'+hEsc(err.message)+'）':'')+' · 应急手填 <input type="number" step="0.01" placeholder="'+(isNext?'次日开盘价':'现价')+'" value="'+(h.manual_price!=null?h.manual_price:'')+'" style="width:74px;padding:1px 4px;font-size:11px" onchange="hManualPx(\''+h.code+'\',this.value)"></span>');
   }
   if(base<=0){
     return '<div class="hold-card"><div class="hc-head"><span class="badge b-blue">持仓 · '+hEsc(h.name)+'</span>'+
@@ -1437,7 +1440,6 @@ function hRenderOne(h,q,err){
   }
   const minGap=b.min_gap_pct!=null?b.min_gap_pct:0;
   const maxGap=b.max_abs_pct!=null?b.max_abs_pct:7;
-  const isNext=(q?hQuoteState(q).mode:(h.base_mode||'next'))==='next';
   const gapHead=minGap>0?('高开 +'+minGap+'% ~ +'+maxGap+'%'):('常态 +0% ~ +'+maxGap+'%');
   const expHead=(isNext?'下一交易日':'当日')+gapHead;
   const basisTxt=h.base_date?(hMd(h.base_date)+(h.base_basis==='prev_close'?' 昨收':' 收盘')):'';
@@ -1445,8 +1447,11 @@ function hRenderOne(h,q,err){
     (p.name?' | '+b.summary:'')+' | 基准 '+basisTxt+' '+hFix(base)+
     (isNext?'，次日开盘落档即执行对应动作':'，盘中现价落档即执行对应动作');
   const dayPct=q?((h.manual_price!=null&&q.prev_close>0)?(price/q.prev_close-1)*100:q.pct):null;
-  const nowTag=r==null?'<span class="mini">现价待取</span>'
-    :'<span class="hc-now '+(dayPct!=null&&dayPct<0?'d':'u')+'">现价 '+hFix(price)+(dayPct!=null?'（'+hPct(dayPct)+'）':'')+' → 落入【'+HZ_META[hit][0]+' '+HZ_META[hit][1]+' 分】</span>';
+  const nowTag=isNext
+    ? (hit?'<span class="hc-now '+(r<0?'d':'u')+'">手填次日 '+hFix(price)+'（'+(r>0?'+':'')+r.toFixed(2)+'%）→ 落入【'+HZ_META[hit][0]+' '+HZ_META[hit][1]+' 分】</span>'
+           :'<span class="mini">已按 '+hMd(h.base_date)+' 收盘 '+hFix(base)+' 生成次日四档 · 次日开盘价落档后高亮（可手填模拟）</span>')
+    : (r==null?'<span class="mini">现价待取</span>'
+      :'<span class="hc-now '+(dayPct!=null&&dayPct<0?'d':'u')+'">现价 '+hFix(price)+(dayPct!=null?'（'+hPct(dayPct)+'）':'')+' → 落入【'+HZ_META[hit][0]+' '+HZ_META[hit][1]+' 分】</span>');
   return '<div class="hold-card">'+
     '<div class="hc-head"><span class="badge b-blue">持仓 · '+hEsc(h.name)+'</span>'+
       '<span class="hc-name">'+hEsc(h.name)+'</span><span class="hc-code">'+hEsc(h.code)+'</span>'+
