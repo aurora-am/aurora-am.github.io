@@ -37,6 +37,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
 .topbar-left,.topbar-right{display:flex;align-items:center;gap:10px;min-width:0}
 .topbar-title{font-size:16px;font-weight:700;letter-spacing:1px;white-space:nowrap}
 .topbar-date{font-size:12px;opacity:.9;white-space:nowrap}
+.topbar-status{font-size:11.5px;opacity:.92;white-space:nowrap;padding:3px 9px;border-radius:10px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
 .topbar-btn{display:flex;align-items:center;gap:4px;padding:6px 10px;background:rgba(255,255,255,.12);
   border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .topbar-btn:hover{background:rgba(255,255,255,.2)}
@@ -301,6 +303,7 @@ body.dark .tl-live-box .tl-tbl td{border-bottom-color:rgba(73,149,255,.12)}
   .topbar{position:sticky;top:0;z-index:30;height:auto;min-height:52px;padding:8px 12px;flex-wrap:wrap;gap:6px}
   .topbar-title{font-size:16px}
   .topbar-date{font-size:10.5px;white-space:normal;max-width:100%}
+  .topbar-status{display:none}
   .topbar-right .btn-text{display:none}
   .topbar-right .topbar-btn{font-size:11px;padding:4px 8px}
   .sidebar{width:100%;margin-top:0;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--card-border);padding:0;-webkit-overflow-scrolling:touch}
@@ -390,10 +393,11 @@ body.dark .tl-live-box .tl-tbl td{border-bottom-color:rgba(73,149,255,.12)}
   <div class="topbar-left">
     <div class="topbar-title">龙头决策</div>
     <span class="topbar-date">12/29 · 竞价定格 09:25 · 全天不变</span>
+    <span class="topbar-status" id="sessionStatus"></span>
   </div>
   <div class="topbar-right">
     <span class="topbar-btn" style="cursor:default" id="liveBadge"><span style="color:#7CFFB2">●</span> 东财妙想 · 12/25 实取</span>
-    <button class="topbar-btn" id="autoBtn" onclick="toggleAutoRefresh()" title="盘中5秒刷新指数与个股，30秒刷新涨停池">⏱ <span id="autoLabel">5秒刷新</span></button>
+    <button class="topbar-btn" id="autoBtn" onclick="toggleAutoRefresh()" title="交易日 09:15-15:00 自动5秒刷新；收盘定格 15:00">⏱ <span id="autoLabel">5秒刷新</span></button>
     <button class="topbar-btn" onclick="toggleDark()" id="darkBtn">🌙 <span class="btn-text">关灯</span></button>
   </div>
 </div>
@@ -595,39 +599,80 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
       _busyQ=false,_busyF=false,_busyM=false,_busyQAt=0,
       _lastOkQ=0,_errUntil=0;
   const hmNow=()=>{const d=new Date();return d.getHours()*100+d.getMinutes();};
-  const inSession=()=>{const d=new Date(),h=d.getHours()*100+d.getMinutes(),w=d.getDay();
-    return w>=1&&w<=5&&((h>=915&&h<=1130)||(h>=1300&&h<=1500));};
+  const hmsNow=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
+  const isTradeDay=()=>{const w=new Date().getDay();return w>=1&&w<=5;};
+  // 只在交易日 09:15-11:30 / 13:00-15:00 刷新；收盘后一律定格 15:00
+  const inSession=()=>{const s=hmsNow();
+    return isTradeDay()&&((s>=91500&&s<113000)||(s>=130000&&s<150000));};
   const EL=SNAP_DATA.exec_lock||{sealed:false,round:SNAP_DATA.latest};
   const DATA_DATE=String((SNAP_DATA.snaps[SNAP_DATA.snaps.length-1]||{}).data_date||'');
   const esc2=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pct2=v=>(v>=0?'+':'')+(+v).toFixed(2)+'%';
   const cls2=v=>v>=0?'u':'d';
   const nowHMS=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
-  function setBadge(txt,ok){const b=document.getElementById('liveBadge');
-    if(b)b.innerHTML='<span style="color:'+(ok?'#7CFFB2':'#FFB3B3')+'">●</span> '+txt;}
+  let _badgeTxt='';
+  function setBadge(txt,ok){
+    if(txt===_badgeTxt)return;
+    _badgeTxt=txt;
+    const b=document.getElementById('liveBadge');
+    const dot=ok==='idle'?'#8FC4FF':(ok?'#7CFFB2':'#FFB3B3');
+    if(b)b.innerHTML='<span style="color:'+dot+'">●</span> '+txt;
+  }
+  function setStatus(txt){const e=document.getElementById('sessionStatus');
+    if(e&&e.textContent!==txt)e.textContent=txt;}
   function setErr(txt){_errUntil=Date.now()+5000;setBadge(txt,false);}
-  // 本地秒表每秒走，颜色按接口真实状态：9秒内成功=绿，超时=红；不伪造行情刷新
+  const dstr2=()=>DATA_DATE.length===8?(DATA_DATE.slice(0,4)+'/'+DATA_DATE.slice(4,6)+'/'+DATA_DATE.slice(6,8)):'';
+  function closedInfo(){
+    const s=hmsNow(), day=dstr2(), dd=day?' 数据定格 '+day:'';
+    if(!isTradeDay())return {badge:'休市中 · 收盘定格 15:00',
+      status:'🔥 休市中 ·'+dd+' 15:00 · 下个交易日 09:15 自动刷新',btn:'休市中'};
+    if(s<91500)return {badge:'待开盘 · 09:15 自动刷新',
+      status:'🔥 待开盘 ·'+dd+' 15:00 · 09:15 自动刷新',btn:'待开盘'};
+    if(s>=113000&&s<130000)return {badge:'午休中 · 数据定格 11:30',
+      status:'🔥 午休中 ·'+dd+' 11:30 · 13:00 开盘后更新',btn:'午休中'};
+    return {badge:'休市中 · 收盘定格 15:00',
+      status:'🔥 休市中 ·'+dd+' 15:00 · 下个交易日 09:15 自动刷新',btn:'休市中'};
+  }
+  // 本地秒表只在交易时段每秒走，颜色按接口真实状态：9秒内成功=绿，超时=红
   function clockTick(){
     if(_busyQ&&Date.now()-_busyQAt>8000)_busyQ=false; // 看门狗：防止单次请求卡死定时器
-    if(!window.AUTO_REFRESH_ON||Date.now()<_errUntil)return;
+    if(!inSession()||!window.AUTO_REFRESH_ON||Date.now()<_errUntil)return;
     const age=Date.now()-_lastOkQ;
     setBadge((hmNow()<925?'竞价虚拟 5s · ':'腾讯实时 5s · ')+nowHMS(), age<9000);
   }
-  function uiAuto(){const b=document.getElementById('autoBtn'),l=document.getElementById('autoLabel');
-    if(l)l.textContent=window.AUTO_REFRESH_ON?'实时中':'已暂停';
+  function uiAuto(closedLabel){
+    const b=document.getElementById('autoBtn'),l=document.getElementById('autoLabel');
+    const txt=window.AUTO_REFRESH_ON?'实时中':(closedLabel||'已暂停');
+    if(l&&l.textContent!==txt)l.textContent=txt;
     if(b)b.style.background=window.AUTO_REFRESH_ON?'rgba(124,255,178,.22)':'rgba(255,255,255,.12)';}
-  function stopAuto(){[_tq,_tf,_tm,_ts,_tc].forEach(t=>{if(t)clearInterval(t);});_tq=_tf=_tm=_ts=_tc=null;}
+  function stopAuto(){[_tq,_tf,_tm,_ts].forEach(t=>{if(t)clearInterval(t);});_tq=_tf=_tm=_ts=null;}
   function startAuto(){stopAuto();
     _tq=setInterval(fetchQuotes,Q_INTERVAL);
     _tf=setInterval(fetchFull,F_INTERVAL);
     _tm=setInterval(fetchMinute,MIN_INTERVAL);
-    _ts=setInterval(()=>{if(inSession()&&window.AUTO_REFRESH_ON)location.reload();},STRUCT_INTERVAL);
-    _tc=setInterval(clockTick,1000);}
+    _ts=setInterval(()=>{if(inSession()&&window.AUTO_REFRESH_ON)location.reload();},STRUCT_INTERVAL);}
+  // 常驻 1 秒会话守卫：只切时段状态，不抓数；收盘即停全部行情定时器并固定 15:00
+  function sessionTick(){
+    if(_busyQ&&Date.now()-_busyQAt>8000)_busyQ=false;
+    if(!inSession()){
+      _errUntil=0;
+      if(window.AUTO_REFRESH_ON){window.AUTO_REFRESH_ON=false;stopAuto();}
+      const c=closedInfo();uiAuto(c.btn);setBadge(c.badge,'idle');setStatus(c.status);
+      return;
+    }
+    if(!window.AUTO_REFRESH_ON){
+      window.AUTO_REFRESH_ON=true;uiAuto();startAuto();
+      setTimeout(()=>{if(inSession()&&window.AUTO_REFRESH_ON){fetchQuotes();fetchFull();fetchMinute();}},300);
+    }
+    clockTick();
+    setStatus('🔥 交易中 · 5秒实取 '+nowHMS()+(dstr2()?' · '+dstr2():''));
+  }
   window.toggleAutoRefresh=function(){
-    if(!inSession()){window.AUTO_REFRESH_ON=false;uiAuto();setBadge('非交易时段 · 内嵌快照',true);return;}
+    if(!inSession()){const c=closedInfo();window.AUTO_REFRESH_ON=false;uiAuto(c.btn);
+      setBadge(c.badge,'idle');setStatus(c.status);return;}
     window.AUTO_REFRESH_ON=!window.AUTO_REFRESH_ON;uiAuto();
     if(window.AUTO_REFRESH_ON){startAuto();fetchQuotes();fetchFull();fetchMinute();clockTick();}
-    else{stopAuto();setBadge('已暂停 · '+nowHMS(),true);}
+    else{stopAuto();setBadge('已暂停 · '+nowHMS(),'idle');}
   };
   function tencentQuote(codes){
     return new Promise((resolve,reject)=>{
@@ -778,9 +823,8 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
     }).catch(()=>{_failF++;if(_failF>=3)setBadge('东财全量暂不可用 · 沿用快照',false);})
       .finally(()=>{_busyF=false;});
   }
-  if(inSession())setTimeout(()=>{if(inSession()){window.AUTO_REFRESH_ON=true;uiAuto();startAuto();
-    clockTick();setTimeout(()=>{fetchQuotes();fetchFull();fetchMinute();},1200);}},2500);
-  else{uiAuto();setBadge('非交易时段 · 内嵌快照',true);}
+  _tc=setInterval(sessionTick,1000);
+  setTimeout(sessionTick,500);
 })();
 </script>
 <div class="page" id="p-intraday">
