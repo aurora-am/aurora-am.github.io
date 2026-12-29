@@ -430,7 +430,7 @@ body.dark .tl-live-box .tl-tbl td{border-bottom-color:rgba(73,149,255,.12)}
     <span class="topbar-status" id="sessionStatus"></span>
   </div>
   <div class="topbar-right">
-    <span class="topbar-btn" style="cursor:default" id="liveBadge"><span style="color:#7CFFB2">●</span> 东财妙想 · 12/25 实取</span>
+    <span class="topbar-btn" style="cursor:default" id="liveBadge"><span style="color:#7CFFB2">●</span> 实取中…</span>
     <button class="topbar-btn" id="autoBtn" onclick="toggleAutoRefresh()" title="交易日 09:15-15:00 自动5秒刷新；收盘定格 15:00">⏱ <span id="autoLabel">5秒刷新</span></button>
     <button class="topbar-btn" onclick="toggleDark()" id="darkBtn">🌙 <span class="btn-text">关灯</span></button>
   </div>
@@ -862,6 +862,14 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
 })();
 </script>
 <div class="page" id="p-intraday">
+      <div class="card" id="mainLeadCard">
+        <div class="card-head"><h2>🚀 主线龙头速览 · 异动买点</h2>
+          <span class="hint">按主线强度×板高×封单定位龙一 · 异动触发即给条件式买点与失效线 · 盘中10秒实取刷新</span>
+          <span class="badge b-blue" id="leadBadge">加载中</span></div>
+        <div id="mainLeadBox"></div>
+        <div id="buyAlertBox" style="margin-top:10px"></div>
+      </div>
+
       <div class="card">
         <div class="card-head"><h2>📡 板块异动雷达 <span class="hint">当日分时异动时间轴 · 按涨停时间段共用一个圆点 · 悬浮展示窗口内涨跌停明细</span></h2>
           <span class="badge b-gray" id="anomBadge">等待轮询</span></div>
@@ -935,22 +943,15 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
           <span class="hint">当日实取自动筛选 · 强弱排序、不固定条数 · 组内按封板时间从早到晚 · 腾讯实取分时</span></div>
         <div id="minuteBoard"></div>
         <div id="mbFoot"></div>
-        <div class="chips" style="margin-top:10px">
-          <span class="chip warn">总龙头空缺第 6 日</span>
-        </div>
+        <div class="chips" style="margin-top:10px" id="reviewTopChips"></div>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>🧭 漏掉的最强 & 一句话总结</h2><span class="hint">错题 / 主线档案合并在此，不单开页</span></div>
+        <div class="card-head"><h2>🧭 漏掉的最强 & 一句话总结</h2><span class="hint">当日实取自动归因 · 不固定标的，不拿历史错题冒充今日</span></div>
         <div class="tw"><table>
           <thead><tr><th>对象</th><th>事实</th><th>归因 / 次日动作</th></tr></thead>
-          <tbody>
-            <tr><td><b>大庆华科</b></td><td>封单第一 3.37亿·2板</td><td><span class="badge b-blue">规则内放弃</span>（无板块梯队）</td></tr>
-            <tr><td><b>盛和资源</b></td><td>14.95亿成交首板，带稀土 3 涨停</td><td><span class="badge b-orange">此前未单列</span> → 12/28 进「支线加强」，竞价确认</td></tr>
-            <tr><td><b>一句话错因</b></td><td>把「梯队厚」等同「主线强」，忽略资金更硬的稀土支线</td><td><b>梯队 + 资金同向</b>才升级；后排弱转强只作确认，不单独追</td></tr>
-          </tbody>
+          <tbody id="missedRows"></tbody>
         </table></div>
-        <div class="alert">历史回看：日期切换接上每日快照后，可逐日回看梯队与结论；不另设「主线档案」页。</div>
       </div>
 
       <div class="card">
@@ -2248,6 +2249,161 @@ function renderRuleCards(){
   if(sumBox)sumBox.textContent='展开今日触发记录（'+evs.length+' 条）';
 }
 renderRuleCards();
+
+/* ============ 主线龙头速览 · 异动买点提示（盘中10秒实取刷新） ============ */
+const LEAD_LIVE={};
+function leadInSession(){
+  const d=new Date(),w=d.getDay(),hm=d.getHours()*10000+d.getMinutes()*100+d.getSeconds();
+  return w>=1&&w<=5&&((hm>=91500&&hm<=113000)||(hm>=130000&&hm<=150000));
+}
+function leadSorted(){
+  const arr=(SD.sector_strength||[]).filter(g=>g&&g.name);
+  return arr.sort((a,b)=>((+b.strength||0)-(+a.strength||0))||
+    ((+b.count||0)-(+a.count||0))||((+b.max_lbc||0)-(+a.max_lbc||0))||
+    ((+b.seal_sum||0)-(+a.seal_sum||0))).slice(0,3);
+}
+function leadOf(g){
+  const parts=String(g.name||'').split(' · ');
+  const lname=parts.length>1?parts[parts.length-1]:((g.stocks&&g.stocks[0]&&g.stocks[0].name)||'');
+  const emo=(LATEST_ROW.emotion)||{}, zt=(emo.zt_detail||[]).find(x=>x.name===lname)||null;
+  const row=(LATEST_ROW.rows||[]).find(r=>r.name===lname||r.code===(zt&&zt.code))||null;
+  const code=(zt&&zt.code)||(row&&row.code)||'', q=LEAD_LIVE[code]||null;
+  const lbc=zt?zt.lbc:((row&&row.lbc)||g.max_lbc||1);
+  const seal=zt?zt.fund_yi:(row&&row.fund?row.fund/1e8:null);
+  const fbt=zt?zt.fbt:(row&&row.fbt)||'', zbc=zt?zt.zbc:0;
+  const limitPx=zt?zt.price:(row&&row.limit_up?row.price:null);
+  const price=q?q.price:(zt?zt.price:(row&&row.price));
+  const pct=q?q.pct:(zt?zt.pct:(row&&row.pct));
+  const prev=q?q.prev_close:(row&&row.prev_close);
+  const avg=q&&q.avg>0?q.avg:null;
+  const sealed=limitPx!=null&&price!=null&&price>=limitPx-0.011;
+  return {g:g,name:lname,code:code,lbc:lbc,seal:seal,fbt:fbt,zbc:zbc,
+    limitPx:limitPx,price:price,pct:pct,prev:prev,avg:avg,sealed:sealed,q:q,
+    lineCount:+g.count||0,sealSum:+g.seal_sum||0,strength:+g.strength||0,grade:g.grade||'—'};
+}
+function leadBuy(p){
+  const base=p.prev||(p.limitPx&&p.lbc>1?p.limitPx/1.1:null);
+  const cut=base?base*0.95:null, half=p.avg||(base?base*0.98:null);
+  const cutTxt=cut?'< '+hFix(cut)+' 清':'跌破止损清';
+  const halfTxt=half?'破 '+hFix(half)+' 减半':'破均价减半';
+  if(p.q&&p.limitPx){
+    if(p.sealed&&p.zbc===0)return {cls:'b-red',tag:'龙口封死',
+      txt:'回封 '+hFix(p.limitPx)+' 可轻仓 ≤20%',line:halfTxt+' / '+cutTxt};
+    if(p.sealed)return {cls:'b-orange',tag:'反复开板',
+      txt:'炸 '+p.zbc+' 次，不追；只等回封 '+hFix(p.limitPx)+' 且封单≥1亿',line:halfTxt+' / '+cutTxt};
+    return {cls:'b-orange',tag:'未封/开板',
+      txt:'不追高；回封 '+hFix(p.limitPx)+' 且同线≥2 才轻仓试错',line:halfTxt+' / '+cutTxt};
+  }
+  return {cls:p.sealed?'b-red':'b-gray',tag:p.sealed?'封死':'待确认',
+    txt:p.sealed?'龙口在位：持仓可持，不追后排':(p.limitPx?'等待封板确认，回封 '+hFix(p.limitPx)+' 再考虑':'等待封板确认'),
+    line:halfTxt+' / '+cutTxt};
+}
+function renderMainLead(){
+  const box=document.getElementById('mainLeadBox'), badge=document.getElementById('leadBadge');
+  if(!box)return;
+  const tops=leadSorted().map(leadOf), T=(SD.anomaly||{}).timeline||{}, st=T.stats||{};
+  const emo=LATEST_ROW.emotion||{}, snaps=SD.snaps||[];
+  const diffSeal=[];
+  snaps.forEach(s=>(s.diff||[]).forEach(e=>{if(/封单/.test(e.title||''))diffSeal.push(e);}));
+  const lastSeal=diffSeal[diffSeal.length-1]||null;
+  const weakening=lastSeal&&/减弱|缩小|减少|下降/.test(lastSeal.title||'');
+  const closed=!leadInSession();
+  if(badge)badge.textContent=closed?'15:00 定格':(tops.length?'实时 '+nowLeadHMS():'无主线');
+  let h='<div class="tw"><table><thead><tr><th style="width:190px">主线 · 龙头</th>'+
+    '<th style="width:170px">强度 / 同线 / 高度</th><th style="width:180px">当前实况</th>'+
+    '<th>买点提示（条件式）</th><th style="width:200px">失效线 / 仓位</th></tr></thead><tbody>';
+  tops.forEach((p,i)=>{
+    const b=leadBuy(p);
+    const score=(p.strength?p.strength.toFixed(1):'—')+' · '+p.lineCount+' 只涨停 · '+(p.lbc>1?p.lbc+'板':'首板');
+    const fact=(p.name||'—')+(p.code?' '+p.code:'')+' · 同线封 '+(p.sealSum?p.sealSum.toFixed(2)+'亿':'—')+
+      (p.seal!=null?' / 龙一封 '+Number(p.seal).toFixed(2)+'亿':'')+
+      (p.fbt?' · '+hEsc(String(p.fbt).slice(0,5)):'')+(p.zbc?' · 炸'+p.zbc:'');
+    const now=p.price!=null?hFix(p.price)+(p.pct!=null?'（'+hPct(p.pct)+'）':'')+(p.sealed?' 封死':' 未封'):'价格待取';
+    h+='<tr'+(i===0?' style="background:rgba(26,115,232,.05)"':'')+'>'+
+      '<td>'+(i===0?'<span class="badge b-red">当前主线龙头</span><br>':'<span class="badge b-blue">主线候选 '+(i+1)+'</span><br>')+
+      '<b>'+hEsc(p.g.name||'—')+'</b></td>'+
+      '<td><b>'+score+'</b><br><span class="mini">'+hEsc(p.grade)+'</span></td>'+
+      '<td>'+now+'<br><span class="mini">'+fact+'</span></td>'+
+      '<td><span class="badge '+b.cls+'">'+b.tag+'</span> '+b.txt+'</td>'+
+      '<td>'+b.line+'<br><span class="mini">'+(i===0?'板块龙口 ≤20%':'只作强度参照，不单独追后排')+'</span></td></tr>';
+  });
+  if(!tops.length)h+='<tr><td colspan="5" class="mini">当前无满足强度门槛的主线，盘中等待同线 ≥2 涨停确认</td></tr>';
+  h+='</tbody></table></div>';
+  box.innerHTML=h;
+  const alerts=[], top=tops[0], zt=st.zt!=null?st.zt:emo.zt_count, zb=st.zb!=null?st.zb:emo.zb_count;
+  const rate=st.seal_rate!=null?st.seal_rate:emo.seal_rate;
+  if(rate<60||zb>=18||weakening){
+    alerts.push({cls:'warn',tag:'减仓提示',txt:weakening&&lastSeal
+      ? (hEsc(lastSeal.name+' '+lastSeal.title+'（'+lastSeal.detail+'）')+(lastSeal.action?' → '+hEsc(lastSeal.action):' → 封单衰减，不新开，触及减半线先减'))
+      : ('封率 '+Number(rate||0).toFixed(0)+'% / 炸板 '+zb+' 家 → 停止新开，持仓按失效线减')});
+  }
+  if(top){
+    const b=leadBuy(top);
+    alerts.push({cls:b.cls==='b-red'?'hot':'',tag:'龙头买点 · '+hEsc(top.name),
+      txt:b.txt+'；'+b.line+'；'+(top.zbc===0?'仓位 ≤20%':'不开新仓')});
+  }
+  const reso=((T.resonance||{}).fast5||[]).filter(r=>!r.virtual);
+  if(reso.length){
+    const topR=reso[0];
+    alerts.push({cls:'',tag:'急拉异动观察',
+      txt:topR.name+' '+hEsc(topR.code)+' 5分涨速 '+Number(topR.sp5||0).toFixed(2)+'%（共 '+reso.length+' 只）→ 未封板不追；仅主线龙一封死且回封确认才按龙口介入'});
+  }
+  if(closed){
+    const base=top&&top.price?top.price:null;
+    alerts.push({cls:'',tag:'次日预备',
+      txt:'15:00 定格；次日开盘看主线龙头竞价与回封'+(base?'（'+hFix(base*1.07)+' 以上才算超预期，'+hFix(base*0.95)+' 以下清）':'')+'，盘中每10秒实取刷新'});
+  }
+  const ab=document.getElementById('buyAlertBox');
+  if(ab)ab.innerHTML=alerts.map(a=>'<div class="ev '+(a.cls||'')+'" style="margin-bottom:5px">'+
+    '<span class="badge '+(a.cls==='warn'?'b-orange':a.cls==='hot'?'b-red':'b-blue')+'">'+a.tag+'</span> '+a.txt+'</div>').join('');
+}
+function nowLeadHMS(){const d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}
+function leadTargets(){
+  const codes=leadSorted().map(g=>leadOf(g).code).filter(Boolean);
+  const reso=(((SD.anomaly||{}).timeline||{}).resonance||{}).fast5||[];
+  reso.slice(0,2).forEach(r=>{if(r.code)codes.push(r.code);});
+  return Array.from(new Set(codes));
+}
+function leadRefreshLive(){
+  if(!leadInSession())return;
+  Promise.all(leadTargets().map(c=>hQuote(c).catch(()=>null))).then(qs=>{
+    let ok=false;
+    qs.forEach(q=>{if(q&&q.code){LEAD_LIVE[q.code]=q;ok=true;}});
+    if(ok)renderMainLead();
+  });
+}
+renderMainLead();
+let _leadWasClosed=!leadInSession();
+setInterval(()=>{
+  const closed=!leadInSession();
+  if(closed!==_leadWasClosed){_leadWasClosed=closed;renderMainLead();}
+  leadRefreshLive();
+},10000);
+
+/* ============ 复盘摘要：当日实取归因，替代旧日期静态错题 ============ */
+function renderReviewSummary(){
+  const chip=document.getElementById('reviewTopChips'), tb=document.getElementById('missedRows');
+  const emo=LATEST_ROW.emotion||{}, T=(SD.anomaly||{}).timeline||{}, st=T.stats||{};
+  const zt=st.zt!=null?st.zt:emo.zt_count, zb=st.zb!=null?st.zb:emo.zb_count;
+  const rate=st.seal_rate!=null?st.seal_rate:emo.seal_rate, maxLbc=emo.max_lbc||0;
+  const top=leadSorted().map(leadOf)[0];
+  if(chip)chip.innerHTML=
+    '<span class="chip hot">最高标 '+hEsc(emo.top_lbc_name||'—')+' '+maxLbc+'板</span>'+
+    '<span class="chip warn">涨停 '+zt+' / 炸板 '+zb+' · 封率 '+Number(rate||0).toFixed(0)+'%</span>'+
+    (top?'<span class="chip hot">主线龙头 '+hEsc(top.name)+' · '+hEsc(top.g.name)+'</span>':'');
+  if(!tb)return;
+  const poolCodes=new Set((LATEST_ROW.rows||[]).map(r=>r.code));
+  const missed=(emo.top_seal||[]).filter(x=>!poolCodes.has(x.code)).slice(0,3);
+  const rows=missed.map(x=>'<tr><td><b>'+hEsc(x.name)+'</b> <span class="mini">'+hEsc(x.code)+'</span></td>'+
+    '<td>封单 '+Number(x.fund_yi||0).toFixed(2)+'亿'+(x.lbc>1?' · '+x.lbc+'板':' · 首板')+'</td>'+
+    '<td><span class="badge b-blue">池外强度参照</span> 不在当前执行台标的池，不单独追；次日若同线 ≥2 涨停且龙一封死，按竞价执行台确认后再介入</td></tr>');
+  rows.push('<tr><td><b>一句话总结</b></td><td>涨停 '+zt+' / 炸板 '+zb+' / 封率 '+Number(rate||0).toFixed(0)+'%'+
+    ' · 最高 '+maxLbc+' 板（'+hEsc(emo.top_lbc_name||'—')+'）</td>'+
+    '<td>'+(top?'主线看 <b>'+hEsc(top.g.name)+'</b>，只做龙一 '+hEsc(top.name)+'；':'主线待确认；')+
+    '后排与池外票只作强度参照，跌停压顶或封单衰减即按失效线减</td></tr>');
+  tb.innerHTML=rows.join('');
+}
+renderReviewSummary();
 
 /* ============================================================================
  * 【预案核验】仅记录、比对、复盘统计；不生成买卖信号、不自动下单
