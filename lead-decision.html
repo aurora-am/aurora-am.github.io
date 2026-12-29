@@ -1404,7 +1404,7 @@ function tlWindowHtml(n,idx,ptOverride,minuteT){
     Math.round(n.end_min!=null?n.end_min:(n.min==null?0:n.min))));
   const pt=ptOverride||pts[pi];
   const prev=Number(idx.prev)||(pt?pt.p:0), pct=pt&&prev?(pt.p-prev)/prev*100:0;
-  const bd=n.board&&n.zt_count?String(n.board).slice(0,7):'';
+  const bd=n.board&&n.zt_count?(String(n.board).slice(0,7)+((n.boards||[]).length>1?'等':'')):'';
   const head=bd?(bd+' <b class="tl-up">涨停'+(n.zt_count||0)+'只</b>')
     :((n.zt_count?'<b class="tl-up">涨停'+(n.zt_count||0)+'只</b>':'')+
       (n.dt_count?' <b class="tl-dn">跌停'+(n.dt_count||0)+'只</b>':'')||'上证分时');
@@ -1433,7 +1433,7 @@ function tlWeight(n){
     + Math.max(0,20-(n.min==null?999:n.min)/10);
 }
 function tlLabelText(n){
-  const bd=n.board?String(n.board).slice(0,6):'';
+  const bd=n.board?(String(n.board).slice(0,5)+((n.boards||[]).length>1?'等':'')):'';
   if(!bd||!n.zt_count)return (n.zt_count?'涨停'+n.zt_count:'')+(n.dt_count?(n.zt_count?'·':'')+'跌停'+n.dt_count:'');
   return bd+' 涨停'+n.zt_count+(n.dt_count?'·跌停'+n.dt_count:'');
 }
@@ -1632,7 +1632,7 @@ function renderTlLive(){
   const n=tlNodes[tlSelected]||tlNodes[0], dtOnly=!(n.zt_count>0);
   const chips=tlNodes.map(x=>'<button class="tl-chip'+(!(x.zt_count>0)?' risk':'')+(x._i===n._i?' on':'')+'" data-i="'+x._i+'">'+
     '<span class="tm">'+hEsc(x.window||x.t||'')+'</span>'+hEsc(x.tag||'')+'</button>').join('');
-  const hd=(n.board&&n.zt_count)?(hEsc(String(n.board).slice(0,7))+' <span class="tl-up">涨停 '+(n.zt_count||0)+' 只</span>'):hEsc(n.tag||'');
+  const hd=(n.board&&n.zt_count)?(hEsc(String(n.board).slice(0,7)+((n.boards||[]).length>1?'等':''))+' <span class="tl-up">涨停 '+(n.zt_count||0)+' 只</span>'):hEsc(n.tag||'');
   const rows=(n.stocks||[]).map(s=>{
     const lb=s.lbc>=2?'<span class="tl-lb'+(s.state==='跌停'?' lb-d':'')+'">'+s.lbc+(s.state==='跌停'?'连跌':'板')+'</span>':'<span class="tl-lb">首板</span>';
     const amt=s.amount_yi>0?s.amount_yi.toFixed(2)+'亿':'—';
