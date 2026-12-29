@@ -906,22 +906,25 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>🔎 封单加大 / 后排弱转强：盘中识别规则</h2>
-          <span class="hint">软件看盘口，本页记条件与动作</span></div>
+        <div class="card-head"><h2>🎯 现在怎么做 · 盘中执行清单</h2>
+          <span class="hint">快照实取 + 持仓实时联动 · 只给当前动作与失效线，不讲规则 · 收盘定格 15:00</span></div>
         <div class="tw"><table>
-          <thead><tr><th>信号</th><th>在软件上看什么</th><th>本页判定动作</th><th id="ruleSampleHead">当日实取样本</th></tr></thead>
-          <tbody>
-            <tr><td><b class="u">龙一封单加大</b></td><td>连续两轮快照封单额递增、炸板次数 0</td><td>龙口成立 → 可持有；不因连板升重仓；封单掉头快速缩小即减半</td><td id="ruleS1">—</td></tr>
-            <tr><td><b class="u">后排弱转强</b></td><td>开盘平开/低开 → 放量翻红 → 同线第 2 只封板</td><td>仅在龙一确认后，才把支线升主线候选；<b>不追已封后排</b></td><td id="ruleS2">—</td></tr>
-            <tr><td><b class="d">高开低走证伪</b></td><td>竞价高开但 9:35 前跌破开盘价与昨均价</td><td>支线撤销，不接飞刀；龙一破均价按四档减半</td><td id="ruleS3">—</td></tr>
-          </tbody>
+          <thead><tr><th style="width:130px">对象</th><th>当前实况（实取）</th><th style="width:290px">现在动作</th><th style="width:210px">失效线 / 下一步</th></tr></thead>
+          <tbody id="actRows"></tbody>
         </table></div>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>⏱ 条件触发时间轴 & 退潮锚</h2></div>
-        <div class="tl" id="ruleTl"></div>
-        <div class="chips" id="anchorChips" style="margin-top:10px"></div>
+        <div class="card-head"><h2>🌡 退潮风控尺 · 到线就减</h2>
+          <span class="hint">实时值对照固定阈值 · 触发即执行，不靠感觉</span></div>
+        <div class="tw"><table>
+          <thead><tr><th style="width:130px">监控项</th><th style="width:160px">当前实取</th><th style="width:190px">阈值</th><th style="width:90px">状态</th><th>触发动作</th></tr></thead>
+          <tbody id="riskRows"></tbody>
+        </table></div>
+        <details id="ruleTlBox" style="margin-top:10px">
+          <summary style="cursor:pointer;color:var(--primary);font-size:12px;font-weight:700;padding:4px 0">展开今日触发记录</summary>
+          <div class="tl" id="ruleTl" style="margin-top:8px"></div>
+        </details>
       </div>
     </div>
 
@@ -1157,6 +1160,7 @@ const SEED_CODE='002439',SEED_NAME='启明星辰';
 const DB_API=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')
   ?'http://127.0.0.1:8766/api/holdings':'';
 let HOLDS=[],HDB_OK=false,H_SHOULD_SEED=false;
+const HQUOTE={};   // 持仓实时行情缓存，供「现在怎么做」执行清单联动
 try{HOLDS=JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){HOLDS=[];}
 function hSave(){try{localStorage.setItem(HKEY,JSON.stringify(HOLDS));}catch(e){}}
 function hLocalDismissed(){try{return localStorage.getItem(HSEED2)==='1';}catch(e){return false;}}
@@ -1401,6 +1405,7 @@ function hCommit(r){
   document.getElementById('entryKey').value='';
   // 录入瞬间直连腾讯实取行情，回填名称、基准价与现价，无需再点「刷新行情」
   hQuote(code,r.mkt).then(q=>{
+    HQUOTE[code]=q;
     const h=HOLDS.find(x=>x.code===code);if(!h)return;
     if(!h.name||h.name===code)h.name=q.name||h.name;
     hSyncBase(h,q);
@@ -1543,18 +1548,21 @@ function renderHoldings(){
   box.innerHTML=HOLDS.map(h=>'<div id="hc_'+h.code+'">'+hRenderOne(h,hSnapQuote(h.code),null)+'</div>').join('');
   HOLDS.forEach(h=>{
     hQuote(h.code).then(q=>{
+      HQUOTE[h.code]=q;
       const cur=HOLDS.find(x=>x.code===h.code);if(!cur)return;
       if(!cur.name||cur.name===cur.code)cur.name=q.name||cur.name;
       hSyncBase(cur,q);
       const el=document.getElementById('hc_'+h.code);
       if(el)el.innerHTML=hRenderOne(cur,q,null);
+      if(typeof renderRuleCards==='function')renderRuleCards();
     }).catch(ex=>{
       const el=document.getElementById('hc_'+h.code),cur=HOLDS.find(x=>x.code===h.code);
       if(el&&cur)el.innerHTML=hRenderOne(cur,null,ex);
     });
   });
+  if(typeof renderRuleCards==='function')renderRuleCards();
 }
-function refreshHoldings(){if(HOLDS.length)renderHoldings();}
+function refreshHoldings(){renderHoldings();}
 hInitHoldings();
 function hSpark(pts,prev,up){
   if(!pts||pts.length<2)return '<span class="mini">[MISSING] 分时未取到</span>';
@@ -2112,55 +2120,132 @@ function renderTlLive(){
   if(more)more.onclick=()=>{tlLiveExpand=!tlLiveExpand;renderTlLive();};
 }
 renderTimelineRadar();
-/* ============ 规则样本 / 条件触发时间轴 & 退潮锚：当日实取渲染 ============ */
+/* ============ 盘中执行清单 / 退潮风控尺：快照 + 持仓实时联动 ============ */
 function renderRuleCards(){
-  const snaps=SD.snaps||[], last=snaps[snaps.length-1]||{}, prev=snaps[snaps.length-2]||{};
-  const dd=hMd(last.data_date||last.date||'');
-  const head=document.getElementById('ruleSampleHead');
-  if(head)head.textContent=(dd?dd+' ':'')+'实取样本';
+  const snaps=SD.snaps||[], last=snaps[snaps.length-1]||{};
   const evs=[];
   snaps.forEach((s,i)=>{if(!i)return;(s.diff||[]).forEach(e=>evs.push(Object.assign({round:s.round},e)));});
+  const T=(SD.anomaly||{}).timeline||{}, st=T.stats||{}, emo=last.emotion||{};
   const rows=(last.rows||[]).filter(r=>r.display!==false);
+  const zt=st.zt!=null?st.zt:emo.zt_count, zb=st.zb!=null?st.zb:emo.zb_count;
+  const dt=st.dt!=null?st.dt:emo.dt_count, rate=st.seal_rate!=null?st.seal_rate:emo.seal_rate;
+  const maxLbc=emo.max_lbc||0, topName=emo.top_lbc_name||'—';
   const lead=rows.find(r=>r.limit_up)||rows[0]||{};
-  const prevLead=(prev.rows||[]).find(r=>r.code===lead.code)||{};
-  const setTxt=(id,t)=>{const el=document.getElementById(id);if(el)el.innerHTML=t;};
-  const inc=evs.find(e=>/封单加大/.test(e.title||''));
-  if(inc){setTxt('ruleS1',hEsc(inc.name+' '+inc.title+' · '+inc.detail));}
-  else if(lead.code&&lead.fund){
-    const f0=Number(prevLead.fund||0)/1e8, f1=Number(lead.fund||0)/1e8;
-    const chg=f0>0?(f1-f0)/f0*100:0;
-    setTxt('ruleS1',f0>0
-      ? hEsc(lead.name+' '+f0.toFixed(2)+'→'+f1.toFixed(2)+'亿（'+(chg>=0?'+':'')+chg.toFixed(1)+'%），未形成连续加大')
-      : hEsc(lead.name+' 封 '+f1.toFixed(2)+'亿，尚未形成连续两轮'));
+  const topSeal=(emo.top_seal||[])[0]||{}, ztDetail=emo.zt_detail||[];
+  const leadDetail=ztDetail.find(x=>x.code===lead.code)||null;
+  const topLbcRow=(emo.ladder||[])[0]||{}, topLbcStock=(topLbcRow.stocks||[])[0]||{};
+  const diffSeal=evs.find(e=>/封单/.test(e.title||'')&&e.code===lead.code)||evs.find(e=>/封单/.test(e.title||''));
+  const breadth=(last.market||{}).breadth||{};
+  const upRatio=breadth.up_ratio!=null?breadth.up_ratio:(breadth.up!=null&&(breadth.up+breadth.down+breadth.flat)>0
+    ?breadth.up/(breadth.up+breadth.down+breadth.flat)*100:null);
+  const risk=rate<60||zb>=18||dt>=18?2:(rate<70||zb>=12||dt>=10?1:0);
+  const rk=['进攻','分歧','退潮'][risk], rkCls=['b-red','b-orange','b-green'][risk];
+  const rkAct=['龙口可持有，只做龙口、不追后排，不因连板升重仓',
+    '只守已有持仓，不新开后排，触及失效线先减',
+    '减半至空仓，跌停未消化前不接同题材后排'][risk];
+  const leadFund=lead.fund!=null?lead.fund:(topSeal.fund_yi!=null?topSeal.fund_yi*1e8:0);
+  const leadZbc=leadDetail?leadDetail.zbc:(topLbcStock.zbc||0);
+  const leadFbt=leadDetail?leadDetail.fbt:(topLbcStock.fbt||'');
+  const leadLbc=lead.lbc||topLbcRow.lbc||maxLbc;
+  const leadAct=lead.limit_up&&leadZbc===0
+    ? '龙口在位：持仓可持、不追后排，封单掉头缩小即减半'
+    : (lead.limit_up?'封板但反复开板（炸 '+leadZbc+' 次）：持仓先减半，看回封力度':'龙口已松动/断板：梯队降档，持仓按失效线执行');
+  const rkReason=risk===2?'（封率<60 / 炸板≥18 / 跌停≥18 触发退潮）'
+    :(risk===1?'（炸板 '+zb+'≥12 或跌停 '+dt+'≥10 触发分歧）':'（封率≥70 且炸板/跌停未到警戒）');
+  const actRows=[];
+  actRows.push('<tr><td><b class="'+rkCls+'">市场 · '+rk+'</b></td>'+
+    '<td>涨停 '+zt+' · 炸板 '+zb+' · 封率 '+Number(rate||0).toFixed(0)+'% · 跌停 '+dt+
+    ' · 最高 '+maxLbc+' 板（'+hEsc(topName)+'）'+(upRatio!=null?' · 上涨占比 '+Number(upRatio).toFixed(1)+'%':'')+'</td>'+
+    '<td><b>'+rkAct+'</b></td>'+
+    '<td>'+hEsc(rkReason)+'；封率 &lt;60% 或炸板 ≥18 转退潮，当日不新开</td></tr>');
+  HOLDS.forEach(h=>{
+    const q=HQUOTE[h.code]||hSnapQuote(h.code), eb=q?hExpectedBase(q):null;
+    const base=eb?eb.v:(+h.base||0), row=rows.find(r=>r.code===h.code)||null;
+    let fact='', act='', line='';
+    if(!q||!base){
+      fact='[MISSING] 实取行情待加载';
+      act='点上方「刷新行情」后再判，不臆测';
+      line='基准 '+hFix(base)+' · 均价 '+hFix(h.avg_ref||base);
+    }else{
+      const isNext=hQuoteState(q).mode==='next', px=h.manual_price!=null?h.manual_price:q.price;
+      const avg=h.avg_ref?+h.avg_ref:base;
+      if(isNext&&h.manual_price==null){
+        fact='收盘 '+hFix(q.price)+' · 已滚动为次日基准 '+hFix(base)+'（'+hMd(h.base_date)+'）'+(row&&row.limit_up?' · 涨停封死':'');
+        act='次日 ≥'+hFix(base*1.07)+' 看封单可持；'+hFix(base*0.98)+'~'+hFix(base*1.07)+' 守均价，破均价减半';
+        line='< '+hFix(base*0.95)+' 无条件清 · 不用今日涨幅判次日';
+      }else{
+        const r=(px/base-1)*100, z=hZoneOf(px,base), info=HZ_META[z];
+        const zi=z==='z20'?0:z==='z10'?1:z==='z5'?2:3;
+        const actList=h.level===20?['轻仓持有·看封单','持有 / 看封单','减仓','清仓']
+          :(h.level===5?['几手不加仓','咬住盯住','减半','清仓']:['不新买','反抽压力位 T 出','破关键位减半','破止损清']);
+        fact='现价 '+hFix(px)+'（'+hPct((q.prev_close>0?px/q.prev_close-1:q.pct)*100)+'）· '+
+          info[0]+' '+info[1]+'分 · '+(px>=avg?'均价 '+hFix(avg)+' 上方':'已破均价 '+hFix(avg))+
+          (row&&row.limit_up?' · 封板':'');
+        act=actList[zi]+(row&&row.limit_up&&zi<=1?'；炸板立刻减半':'');
+        line='减半线 '+hFix(base*0.98)+' / 清仓线 '+hFix(base*0.95)+(zi>=2?'（已触发）':'');
+      }
+    }
+    actRows.push('<tr><td><b class="b-blue">持仓 · '+hEsc(h.name)+'</b><br><span class="mini">'+hEsc(h.code)+'</span></td>'+
+      '<td>'+fact+'</td><td><b>'+act+'</b></td><td>'+line+'</td></tr>');
+  });
+  if(!HOLDS.length){
+    actRows.push('<tr><td><b>持仓 · 未录入</b></td><td>当前无持仓标的</td>'+
+      '<td>上方录入持仓后，逐票自动给出落档动作与减半/清仓线</td><td>只做龙头，不自动下单</td></tr>');
   }
-  const weak=evs.filter(e=>/弱转强|新封板/.test(e.title||'')&&e.code!==lead.code);
-  setTxt('ruleS2',weak.length?hEsc(weak.slice(0,2).map(e=>e.name+' '+e.title.replace('弱转强 ','')).join('；')):'当日未触发');
-  const fals=evs.filter(e=>/证伪|高开低走|破均价|跌破/.test(e.title||''));
-  setTxt('ruleS3',fals.length?hEsc(fals.slice(0,2).map(e=>e.name+' '+e.title).join('；')):'当日未触发');
+  actRows.push('<tr><td><b class="b-red">龙口 · '+hEsc(lead.name||topName)+'</b></td>'+
+    '<td>'+leadLbc+' 板 · '+(lead.limit_up?'封死':'未封')+' · 封 '+(leadFund/1e8).toFixed(2)+'亿'+
+    (leadFbt?' · '+hEsc(String(leadFbt).slice(0,5))+' 首封':'')+' · 炸 '+leadZbc+' 次</td>'+
+    '<td><b>'+leadAct+'</b></td>'+
+    '<td>'+(diffSeal?hEsc(diffSeal.title+'（'+diffSeal.detail+'）')+(diffSeal.action?' → '+hEsc(diffSeal.action):''):'封单连续两轮递增方可确认；掉头缩小先减')+'</td></tr>');
+  const sec=(SD.sector_strength||[])[0]||{}, sec2=(SD.sector_strength||[])[1]||{};
+  const reso=T.resonance||{}, nReso=(reso.fast5||[]).length;
+  actRows.push('<tr><td><b class="b-orange">主线 / 后排</b></td>'+
+    '<td>最强 '+hEsc(sec.name||'—')+'（同线 '+(sec.count||0)+' 只 · '+(sec.grade||'—')+'）'+
+    (sec2.name?'；次强 '+hEsc(sec2.name)+'（'+(sec2.count||0)+' 只）':'')+
+    (nReso?'；急拉共振 '+nReso+' 只':'')+'</td>'+
+    '<td><b>只做龙一；同线 ≥2 只涨停且龙一封死才认升级，后排与急拉票仅观察、不追已封</b></td>'+
+    '<td>确认条件：后排平/低开→放量翻红→同线第 2 只封板；证伪即撤</td></tr>');
+  const actBox=document.getElementById('actRows');if(actBox)actBox.innerHTML=actRows.join('');
+  const sealWeaken=diffSeal&&/减弱|缩小|减少|下降/.test(diffSeal.title||'');
+  const mState=rate>=70?['健康','b-red','封率达标，龙口可持']:(rate<60?['退潮','b-green','停止新开，持仓按线减']:['分歧','b-orange','只守持仓，破均价减半']);
+  const zState=zb<=10?['稳','b-red','情绪稳定，按龙口动作']:(zb>=18?['退潮','b-green','放弃接力，先减仓']:['分歧','b-orange','封板质量下降，不追后排']);
+  const dState=dt>=10?['压顶','b-green','跌停封单未消化前不接同题材后排']:['正常','b-blue','无系统性压顶'];
+  const uState=upRatio==null?['[MISSING]','b-gray','广度未取到，不据此判断']
+    :(upRatio<40?['普跌','b-green','只守龙口，不新开']:(upRatio>60?['普涨','b-red','可持龙口，仍不追后排']:['均衡','b-blue','按个股落档执行']));
+  const hState=leadLbc>=maxLbc?['在位','b-blue','只作高度锚，不追高；断板则降档']
+    :['断板','b-green','梯队降档，接力仓位下调'];
+  const sState=sealWeaken?['减弱','b-orange',hEsc(diffSeal.action||'封单衰减→降低预期，触及减半线先减')]
+    :['维持','b-blue','封单未掉头，持仓按落档执行'];
+  const riskRows=[
+    ['封板率',Number(rate||0).toFixed(1)+'%','≥70% 健康 · &lt;60% 退潮',mState[0],mState[1],mState[2]],
+    ['炸板数',zb+' 家','≤10 稳 · ≥12 分歧 · ≥18 退潮',zState[0],zState[1],zState[2]],
+    ['跌停数',dt+' 家','≥10 压顶',dState[0],dState[1],dState[2]],
+    ['最高连板',maxLbc+' 板 · '+topName,'断板＝梯队降档',hState[0],hState[1],hState[2]],
+    ['龙一封单',diffSeal?hEsc(diffSeal.title+'（'+diffSeal.detail+'）'):(leadFund/1e8).toFixed(2)+'亿','连续两轮缩小＝减半',
+      sState[0],sState[1],sState[2]],
+    ['市场广度',upRatio!=null?Number(upRatio).toFixed(1)+'%':'[MISSING]','&lt;40% 普跌 · &gt;60% 普涨',uState[0],uState[1],uState[2]]
+  ];
+  const riskBox=document.getElementById('riskRows');
+  if(riskBox)riskBox.innerHTML=riskRows.map(x=>
+    '<tr><td><b>'+x[0]+'</b></td><td>'+x[1]+'</td><td>'+x[2]+'</td>'+
+    '<td><span class="badge '+x[4]+'">'+x[3]+'</span></td><td>'+x[5]+'</td></tr>').join('');
   const tlBox=document.getElementById('ruleTl');
   if(tlBox){
     const s0=snaps[0]||{}, e0=s0.emotion||{}, r0=(s0.rows||[]).filter(r=>r.display!==false)[0];
     const lines=['<div class="ev hot"><span class="tm">'+hEsc(String(s0.round||'0925').replace(/(\d{2})(\d{2})/,'$1:$2'))+'</span>'+
       '竞价快照：涨停 '+(e0.zt_count||0)+' 家、炸板 '+(e0.zb_count||0)+' 家'+
       (r0?'；'+hEsc(r0.name)+' '+hPct(r0.pct||0)+'（'+(r0.limit_up?'已封':'未封')+'）':'')+'</div>'];
-    evs.slice(0,7).forEach(e=>{
+    evs.slice(0,8).forEach(e=>{
       const tm=String(e.round||'').replace(/(\d{2})(\d{2})/,'$1:$2');
       const cls=(e.level==='P1'&&!/减弱|退潮/.test(e.title||''))?'hot':(/减弱|退潮|炸板|跌/.test(e.title||'')?'warn':'');
       lines.push('<div class="ev '+cls+'"><span class="tm">'+hEsc(tm)+'</span>'+
-        hEsc(e.name+' '+e.title)+(e.detail?'（'+hEsc(e.detail)+'）':'')+'</div>');
+        hEsc(e.name+' '+e.title)+(e.detail?'（'+hEsc(e.detail)+'）':'')+
+        (e.action?' → '+hEsc(e.action):'')+'</div>');
     });
     tlBox.innerHTML=lines.join('');
   }
-  const chipBox=document.getElementById('anchorChips');
-  if(chipBox){
-    const emo=last.emotion||{}, chips=[];
-    chips.push('<span class="chip warn">高度锚 '+hEsc(emo.top_lbc_name||'—')+' '+(emo.max_lbc||'—')+'板</span>');
-    chips.push('<span class="chip warn">情绪锚 涨停 '+(emo.zt_count||0)+' / 炸板 '+(emo.zb_count||0)+' · 封率 '+Number(emo.seal_rate||0).toFixed(0)+'%</span>');
-    if(lead.name)chips.push('<span class="chip hot">龙口锚 '+hEsc(lead.name)+' '+(lead.price!=null?Number(lead.price).toFixed(2):'—')+(lead.fund?' / 封'+(Number(lead.fund)/1e8).toFixed(2)+'亿':'')+(lead.lbc?' · '+lead.lbc+'板':'')+'</span>');
-    const alt=rows.find(r=>r.code!==lead.code&&(r.limit_up||r.pct>0));
-    if(alt)chips.push('<span class="chip hot">支线锚 '+hEsc(alt.name)+' '+(alt.price!=null?Number(alt.price).toFixed(2):'—')+' / '+hPct(alt.pct||0)+(alt.fund?' · 封'+(Number(alt.fund)/1e8).toFixed(2)+'亿':'')+'</span>');
-    chipBox.innerHTML=chips.join('');
-  }
+  const sumBox=document.querySelector('#ruleTlBox summary');
+  if(sumBox)sumBox.textContent='展开今日触发记录（'+evs.length+' 条）';
 }
 renderRuleCards();
 
