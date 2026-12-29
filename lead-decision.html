@@ -1647,11 +1647,24 @@ function tlStockRows(stocks){
 }
 function tlFmtVol(v){return (v==null||!isFinite(v))?'—':(v>=1e4?(v/1e4).toFixed(0)+'万手':Math.round(v)+'手');}
 function tlFmtAmt(a){return (!a||!isFinite(a)||a<=0)?'—':(a/1e8).toFixed(2)+'亿';}
+/* HH:MM → 交易分钟轴（与 event_watcher.hms_to_min 一致：09:30=0, 11:30=120, 13:00=120, 15:00=240） */
+function tlHmToMin(hm){
+  const a=String(hm||'').split(':');if(a.length<2)return null;
+  const t=Number(a[0])*60+Number(a[1]);if(!isFinite(t))return null;
+  return t<780?t-570:t-570-90;
+}
+/* 交易分钟轴 → 上证分时序列下标（午休压缩，不能直接拿分钟轴当下标） */
+function tlMinToPtIdx(pts,m){
+  let best=0,bd=1e9;
+  pts.forEach((p,i)=>{const x=tlHmToMin(p.t);if(x==null)return;
+    const d=Math.abs(x-m);if(d<bd){bd=d;best=i;}});
+  return best;
+}
 /* 窗口悬浮框：标题＝主导板块+涨停只数+时间窗，明细表＝该窗口内全部涨停/跌停票 + 上证量价 */
 function tlWindowHtml(n,idx,ptOverride,minuteT){
   if(!n)return '';
-  const pts=idx.pts||[], pi=Math.max(0,Math.min(pts.length-1,
-    Math.round(n.end_min!=null?n.end_min-1:(n.min==null?0:n.min))));
+  const pts=idx.pts||[], pm=(n.end_min!=null?n.end_min-1:(n.min==null?0:n.min));
+  const pi=tlMinToPtIdx(pts,pm);
   const pt=ptOverride||pts[pi];
   const prev=Number(idx.prev)||(pt?pt.p:0), pct=pt&&prev?(pt.p-prev)/prev*100:0;
   const bd=n.board&&n.zt_count?(String(n.board).slice(0,7)+((n.boards||[]).length>1?'等':'')):'';
@@ -1659,7 +1672,7 @@ function tlWindowHtml(n,idx,ptOverride,minuteT){
     :((n.zt_count?'<b class="tl-up">涨停'+(n.zt_count||0)+'只</b>':'')+
       (n.dt_count?' <b class="tl-dn">跌停'+(n.dt_count||0)+'只</b>':'')||'上证分时');
   let h='<div class="tl-min"><div class="tl-win-h"><span>'+head+'</span>'+
-    '<span class="tm">'+hEsc(minuteT||n.window||n.t||'')+'</span></div>';
+    '<span class="tm">'+hEsc(minuteT||n.window||n.t||'')+(minuteT?'':' · 窗口合计')+'</span></div>';
   if(pt)h+='<div class="tl-min-idx"><b>上证指数'+(minuteT?' '+hEsc(minuteT):'')+'</b><strong>'+Number(pt.p).toFixed(2)+'</strong>'+
     '<span class="'+(pct>=0?'tl-up':'tl-dn')+'">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>'+
     '<span class="v">量 '+tlFmtVol(pt.v)+' · 额 '+tlFmtAmt(pt.a)+'</span></div>';
@@ -1850,12 +1863,21 @@ function renderTimelineRadar(){
     const showMinute=e=>{
       const r=hit.getBoundingClientRect(), sx=(e.clientX-r.left)/r.width*(R-L)+L;
       let best=0,bd=1e9;
-      pts.forEach((p,i)=>{const dx=Math.abs(X(Math.min(240,i))-sx);if(dx<bd){bd=dx;best=i;}});
-      const t=pts[best].t, m=Math.min(240,best);
-      const win=tlNodes.find(n=>n.min!=null&&m>=n.min&&m<(n.end_min!=null?n.end_min:n.min+stepNow))
-        ||tlNodes.slice().sort((a,b)=>Math.abs((a.min==null?-5:a.min)-m)-Math.abs((b.min==null?-5:b.min)-m))[0];
-      placePop(win?tlWindowHtml(win,idx,pts[best],t)
-                  :tlWindowHtml({stocks:[],window:t},idx,pts[best],t),e,true);
+      pts.forEach((p,i)=>{const x=tlHmToMin(p.t);if(x==null)return;
+        const dx=Math.abs(X(Math.max(-5,Math.min(240,x)))-sx);if(dx<bd){bd=dx;best=i;}});
+      const t=pts[best].t, m=tlHmToMin(t);
+      // 严格按真实分钟轴归属窗口，不做「就近窗口」兜底，也不混入首封晚于悬浮时刻的票
+      const win=(m==null)?null:tlNodes.find(n=>n.min!=null&&m>=n.min&&m<(n.end_min!=null?n.end_min:n.min+stepNow));
+      let view=null;
+      if(win){
+        const st=(win.stocks||[]).filter(s=>String(s.first||'99:99')<=t);
+        const zt=st.filter(s=>s.state!=='跌停').length, dt=st.length-zt;
+        view=Object.assign({},win,{stocks:st,zt_count:zt,dt_count:dt,
+          window:win.window+' · 截至'+t});
+      }else{
+        view={stocks:[],zt_count:0,dt_count:0,board:'',boards:[],window:t};
+      }
+      placePop(tlWindowHtml(view,idx,pts[best],t),e,true);
     };
     hit.addEventListener('mousemove',showMinute);
     hit.addEventListener('mouseenter',showMinute);
