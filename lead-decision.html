@@ -98,6 +98,19 @@ tr:last-child td{border-bottom:0}
 .tool.entry{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tool.entry input,.tool.entry select{margin-left:0}
 .tool.entry button{margin-left:0}
+.entry-wrap{position:relative;display:inline-flex;flex-direction:column}
+.entry-suggest{display:none;position:absolute;top:100%;left:0;z-index:60;margin-top:3px;
+  min-width:100%;width:max-content;max-width:330px;background:var(--card-bg);
+  border:1px solid rgba(26,115,232,.28);border-radius:8px;box-shadow:0 6px 20px rgba(26,115,232,.14);overflow:hidden}
+.entry-suggest.on{display:block}
+.entry-sug{padding:7px 11px;font-size:12px;color:var(--text);cursor:pointer;white-space:nowrap;
+  border-bottom:1px solid var(--card-border)}
+.entry-sug:last-child{border-bottom:0}
+.entry-sug:hover,.entry-sug.sel{background:rgba(26,115,232,.1);color:var(--primary)}
+.entry-sug b{color:var(--primary);font-weight:700}
+.entry-sug .cd{color:var(--text-light);margin-left:6px;font-size:11px}
+body.dark .entry-suggest{background:#162234;border-color:rgba(73,149,255,.35)}
+body.dark .entry-sug:hover,body.dark .entry-sug.sel{background:rgba(73,149,255,.18)}
 .hold-card{margin-top:10px;border:1px solid var(--card-border);border-radius:var(--radius-sm);padding:12px;background:var(--card-bg)}
 .hc-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
 .hc-name{font-size:17px;font-weight:800}
@@ -392,7 +405,7 @@ body.dark .tl-live-box .tl-tbl td{border-bottom-color:rgba(73,149,255,.12)}
 <div class="topbar">
   <div class="topbar-left">
     <div class="topbar-title">龙头决策</div>
-    <span class="topbar-date">12/29 · 竞价定格 09:25 · 全天不变</span>
+    <span class="topbar-date">12/29</span>
     <span class="topbar-status" id="sessionStatus"></span>
   </div>
   <div class="topbar-right">
@@ -843,10 +856,10 @@ const SNAP_DATA = {"snaps": [{"date": "20261229", "data_date": "20261229", "requ
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>💼 我的持仓 · 买卖点 <span class="hint">输入代码或名称录入 · 盘中按股价自动落区间高亮</span></h2>
+        <div class="card-head"><h2>💼 我的持仓 · 买卖点 <span class="hint">输入名称 / 代码 / 拼音首字母自动联想 · 盘中按股价自动落区间高亮</span></h2>
           <span class="badge b-gray" id="holdCountBadge">当前未录入持仓</span></div>
         <div class="tool entry">
-          <input id="entryKey" placeholder="代码或名称，如 002212 / 天融信" style="width:230px" onkeydown="if(event.key==='Enter')addHolding()">
+          <span class="entry-wrap"><input id="entryKey" placeholder="名称 / 代码 / 拼音，如 启明 / qmxc" style="width:230px" autocomplete="off" oninput="entrySuggest()" onkeydown="entryKey(event)"><div class="entry-suggest" id="entrySuggest"></div></span>
           <select id="entryLevel"><option value="20">板块龙口（≤20%）</option><option value="5">小板块龙头（≤5%）</option><option value="0">降级票（只做T）</option></select>
           <button onclick="addHolding()">＋ 录入</button>
           <button onclick="refreshHoldings()" style="background:var(--gray)">刷新行情</button>
@@ -1143,6 +1156,93 @@ function hFromPresets(k){
   for(const c in PRESETS){if(c===k||PRESETS[c].name===k)return {code:c,name:PRESETS[c].name,mkt:''};}
   return null;
 }
+/* 腾讯 smartbox 联想：市场~代码~\u名称~拼音首字母~GP-A* → A 股候选 */
+function hParseHint(raw){
+  const out=[];
+  String(raw||'').split('^').forEach(seg=>{
+    const a=seg.split('~');
+    if(a.length<3)return;
+    const mkt=a[0],code=a[1],typ=a[4]||'';
+    if(!/^(sh|sz)$/.test(mkt)||!/^\d{6}$/.test(code)||!typ.startsWith('GP-A'))return;
+    const name=a[2].replace(/\\u([0-9a-fA-F]{4})/g,(_,x)=>String.fromCharCode(parseInt(x,16)));
+    out.push({mkt,code,name,py:a[3]||'',typ});
+  });
+  return out;
+}
+function hMktLabel(r){
+  if(r.code.startsWith('688'))return '沪市科创';
+  if(r.code.startsWith('300')||r.code.startsWith('301'))return '深市创业';
+  return r.mkt==='sh'?'沪市主板':'深市主板';
+}
+function hLocalHints(k){
+  const out=[];
+  const see=c=>{if(c&&c.code&&!out.some(x=>x.code===c.code))out.push(c);};
+  for(const c in PRESETS){const p=PRESETS[c];
+    if(c.indexOf(k)===0||(p.name&&p.name.indexOf(k)>=0))see({code:c,name:p.name,mkt:(c[0]==='5'||c[0]==='6')?'sh':'sz'});
+  }
+  (LATEST_ROW.rows||[]).forEach(r=>{if(r.code.indexOf(k)===0||(r.name||'').indexOf(k)>=0)
+    see({code:r.code,name:r.name,mkt:''});});
+  return out;
+}
+let _esList=[],_esSel=-1,_esTimer=null,_esSeq=0;
+function entryHide(){const b=document.getElementById('entrySuggest');
+  if(b){b.classList.remove('on');b.innerHTML='';}_esList=[];_esSel=-1;}
+function entryPaint(list){
+  const b=document.getElementById('entrySuggest');if(!b)return;
+  _esList=list.slice(0,8);_esSel=_esList.length?0:-1;
+  if(!_esList.length){entryHide();return;}
+  b.innerHTML=_esList.map((r,i)=>'<div class="entry-sug'+(i===0?' sel':'')+'" data-i="'+i+'">'+
+    '<b>'+hEsc(r.name)+'</b> <span class="cd">'+r.code+' · '+hMktLabel(r)+'</span></div>').join('');
+  b.classList.add('on');
+  b.querySelectorAll('.entry-sug').forEach(el=>el.onmousedown=e=>{
+    e.preventDefault();
+    const r=_esList[Number(el.dataset.i)],inp=document.getElementById('entryKey');
+    if(!r||!inp)return;
+    inp.value=r.name;entryHide();
+    const msg=document.getElementById('entryMsg');
+    if(msg)msg.innerHTML='已补全 <b class="p">'+hEsc(r.name)+' '+r.code+'</b> · 点「＋ 录入」或按回车';
+    inp.focus();
+  });
+}
+function entrySuggest(ev){
+  if(ev&&ev.isComposing)return;
+  const inp=document.getElementById('entryKey');
+  const k=String((inp||{}).value||'').trim();
+  if(!k||/^\d{6}$/.test(k)){entryHide();return;}
+  const seq=++_esSeq;
+  entryPaint(hLocalHints(k));
+  clearTimeout(_esTimer);
+  _esTimer=setTimeout(()=>{
+    hLoad('https://smartbox.gtimg.cn/s3/?v=2&q='+encodeURIComponent(k)+'&t=all&_='+Date.now(),err=>{
+      const raw=window.v_hint;delete window.v_hint;
+      if(seq!==_esSeq)return;
+      if(!err&&raw){
+        const merged=hLocalHints(k);
+        hParseHint(raw).forEach(r=>{if(!merged.some(x=>x.code===r.code))merged.push(r);});
+        entryPaint(merged);
+      }
+    });
+  },160);
+}
+function entryKey(ev){
+  const b=document.getElementById('entrySuggest'),open=b&&b.classList.contains('on');
+  if(ev.key==='ArrowDown'&&open){ev.preventDefault();_esSel=Math.min(_esSel+1,_esList.length-1);
+    b.querySelectorAll('.entry-sug').forEach((el,i)=>el.classList.toggle('sel',i===_esSel));return;}
+  if(ev.key==='ArrowUp'&&open){ev.preventDefault();_esSel=Math.max(_esSel-1,0);
+    b.querySelectorAll('.entry-sug').forEach((el,i)=>el.classList.toggle('sel',i===_esSel));return;}
+  if(ev.key==='Escape'){entryHide();return;}
+  if(ev.key==='Enter'){
+    ev.preventDefault();
+    if(open&&_esSel>=0&&_esList[_esSel]){
+      document.getElementById('entryKey').value=_esList[_esSel].name;
+      entryHide();addHolding();return;
+    }
+    addHolding();
+  }
+}
+document.addEventListener('mousedown',e=>{
+  if(!(e.target.closest&&e.target.closest('.entry-wrap')))entryHide();
+});
 function hResolve(q){
   return new Promise((resolve,reject)=>{
     const k=String(q||'').trim();
@@ -1153,11 +1253,8 @@ function hResolve(q){
     hLoad('https://smartbox.gtimg.cn/s3/?v=2&q='+encodeURIComponent(k)+'&t=all&_='+Date.now(),err=>{
       const raw=window.v_hint;delete window.v_hint;
       if(!err&&raw){
-        const a=String(raw).split('^')[0].split('~');
-        if(a.length>=3){
-          const name=a[2].replace(/\\u([0-9a-fA-F]{4})/g,(_,x)=>String.fromCharCode(parseInt(x,16)));
-          resolve({code:a[1],name:name,mkt:a[0]});return;
-        }
+        const arr=hParseHint(raw);
+        if(arr.length){resolve(arr[0]);return;}
       }
       const local=hFromPresets(k)||((LATEST_ROW.rows||[]).find(r=>r.name===k)||null);
       if(local){resolve(local);return;}
