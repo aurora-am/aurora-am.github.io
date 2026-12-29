@@ -2281,11 +2281,15 @@ function leadOf(g){
     limitPx:limitPx,price:price,pct:pct,prev:prev,avg:avg,sealed:sealed,q:q,
     lineCount:+g.count||0,sealSum:+g.seal_sum||0,strength:+g.strength||0,grade:g.grade||'—'};
 }
-function leadBuy(p){
+function leadBuy(p,weakening){
   const base=p.prev||(p.limitPx&&p.lbc>1?p.limitPx/1.1:null);
   const cut=base?base*0.95:null, half=p.avg||(base?base*0.98:null);
-  const cutTxt=cut?'< '+hFix(cut)+' 清':'跌破止损清';
+  const cutTxt=cut?'&lt; '+hFix(cut)+' 清':'跌破止损清';
   const halfTxt=half?'破 '+hFix(half)+' 减半':'破均价减半';
+  if(weakening){
+    return {cls:'b-orange',tag:'封单衰减',
+      txt:'不新开；持仓可持但封单掉头，触及减半线先减',line:halfTxt+' / '+cutTxt};
+  }
   if(p.q&&p.limitPx){
     if(p.sealed&&p.zbc===0)return {cls:'b-red',tag:'龙口封死',
       txt:'回封 '+hFix(p.limitPx)+' 可轻仓 ≤20%',line:halfTxt+' / '+cutTxt};
@@ -2313,7 +2317,7 @@ function renderMainLead(){
     '<th style="width:170px">强度 / 同线 / 高度</th><th style="width:180px">当前实况</th>'+
     '<th>买点提示（条件式）</th><th style="width:200px">失效线 / 仓位</th></tr></thead><tbody>';
   tops.forEach((p,i)=>{
-    const b=leadBuy(p);
+    const b=leadBuy(p,i===0?weakening:false);
     const score=(p.strength?p.strength.toFixed(1):'—')+' · '+p.lineCount+' 只涨停 · '+(p.lbc>1?p.lbc+'板':'首板');
     const fact=(p.name||'—')+(p.code?' '+p.code:'')+' · 同线封 '+(p.sealSum?p.sealSum.toFixed(2)+'亿':'—')+
       (p.seal!=null?' / 龙一封 '+Number(p.seal).toFixed(2)+'亿':'')+
@@ -2338,8 +2342,8 @@ function renderMainLead(){
       : ('封率 '+Number(rate||0).toFixed(0)+'% / 炸板 '+zb+' 家 → 停止新开，持仓按失效线减')});
   }
   if(top){
-    const b=leadBuy(top);
-    alerts.push({cls:b.cls==='b-red'?'hot':'',tag:'龙头买点 · '+hEsc(top.name),
+    const b=leadBuy(top,weakening);
+    alerts.push({cls:b.cls==='b-red'?'hot':'',tag:(weakening?'龙口风控 · ':'龙头买点 · ')+hEsc(top.name),
       txt:b.txt+'；'+b.line+'；'+(top.zbc===0?'仓位 ≤20%':'不开新仓')});
   }
   const reso=((T.resonance||{}).fast5||[]).filter(r=>!r.virtual);
