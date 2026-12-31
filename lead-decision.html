@@ -3175,7 +3175,7 @@ pvAutoPull();
     });
   }
   function cdThemeCard(t,weak){
-    return '<div class="cand-theme '+(weak?'weak':'')+'" onclick="cdOpenLineage(\''+cdEsc(t.theme_parent).replace(/'/g,"\\'")+'\')">'+
+    return '<div class="cand-theme '+(weak?'weak':'')+'" onclick="cdOpenLineage(\''+cdEsc(t.theme_parent).replace(/'/g,"\\'")+'\')" title="点击查看「'+cdEsc(t.theme_parent)+'」子题材个股明细">'+
       '<div class="cand-theme-top"><span class="cand-theme-name">'+cdEsc(t.theme_parent)+'</span>'+
       '<span class="badge b-blue">'+cdEsc(t.effect_state||'—')+'</span><span class="cand-theme-link">查看个股明细 →</span></div>'+
       '<div class="cand-theme-metrics"><span>涨停 <b>'+cdInt(t.zt_count)+'</b></span><span>5分同步 <b>'+cdInt(t.sync_up_count)+'</b></span>'+
