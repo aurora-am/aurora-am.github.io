@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封板质量竞价筛选 · 2026-12-31</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e7ec;--red:#c62828;--green:#15803d;--amber:#9a6700;--soft:#fff7e6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:0 auto;padding:24px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:.08em}h1{font-size:23px;margin:6px 0 12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}.metric b{display:block;font-size:23px;line-height:1.25}.metric span{color:var(--muted);font-size:12px}.note{color:var(--muted);font-size:13px;margin:12px 0 0}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;border-collapse:collapse;min-width:790px;font-size:14px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}th{background:#f8fafc;color:#475467;font-size:12px}.up{color:var(--red);font-weight:700}.down{color:var(--green);font-weight:700}.no{color:#344054;font-weight:700}.queue{color:var(--amber);font-weight:700}.buy{color:var(--red);font-weight:800}.total{margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:9px;font-weight:700;font-size:16px}details{margin-top:12px}summary{cursor:pointer;color:#344054;font-weight:600}.fail{color:var(--amber)}
+</style>
+</head>
+<body><main>
+<section class="card">
+<div class="eyebrow">A股 · 集合竞价筛选 · 交易日 2026-12-31 · 实盘快照</div>
+<h1>封板质量 → 隔夜溢价确定性</h1>
+<div class="summary">
+<div class="metric"><b>41</b><span>上一交易日涨停池</span></div>
+<div class="metric"><b>3</b><span>全条件候选</span></div>
+<div class="metric"><b class="down">0</b><span>可打</span></div>
+</div>
+<p class="note">基准：20261230 涨停池（41 只，封流比 ≥2% 有 7 只），全条件合格 3 只，按封流比降序取前 3 只。1 只以涨停价开盘（一字排板），其余按竞价涨幅与封流比逐只判定；无一只同时满足「竞价 0%~+4% 且封流比 ≥5%」。</p>
+<p class="note fail">东财 stock_zh_a_spot_em 本次 获取失败（ConnectionError）；行情由新浪快照兜底（新浪 ok）。竞价涨幅按当日开盘集合竞价价（今开 ÷ 昨收 − 1）精确计算；成交额与换手率为快照累计值。</p>
+</section>
+<section class="card">
+<div class="scroll"><table>
+<thead><tr><th>代码</th><th>名称</th><th>封流比%</th><th>首次封板</th><th>连板</th><th>昨日封单(亿)</th><th>今日竞价涨幅</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>000590</td><td>古汉医药</td><td>14.30</td><td>09:30:00</td><td>2</td><td>2.76</td><td class="down">-10.04%</td><td class="fail">不打</td></tr>
+<tr><td>002912</td><td>中新赛克</td><td>6.44</td><td>09:25:00</td><td>2</td><td>2.97</td><td class="up">+9.99%</td><td class="queue">不打；排板，成交概率低</td></tr>
+<tr><td>002105</td><td>信隆健康</td><td>2.67</td><td>09:57:36</td><td>1</td><td>0.49</td><td class="down">-4.75%</td><td class="fail">不打</td></tr>
+</tbody></table></div>
+<div class="total">总候选 3 只，可打 0 只</div>
+<details>
+<summary>竞价明细与数据状态</summary>
+<p class="note">000590 古汉医药：昨收 8.07，涨停价 8.88，今开 7.26，竞价 -10.04%；现价 7.26，累计成交额 1.57 亿元，换手率 9.04%（快照 2026-12-31 15:35:45）。东财实时行情获取失败</p>
+<p class="note">002912 中新赛克：昨收 28.44，涨停价 31.28，今开精确等于涨停价，竞价 +9.99%；现价 31.28，累计成交额 1.44 亿元，换手率 2.84%（快照 2026-12-31 15:35:45）。东财实时行情获取失败</p>
+<p class="note">002105 信隆健康：昨收 5.05，涨停价 5.56，今开 4.81，竞价 -4.75%；现价 4.68，累计成交额 1.97 亿元，换手率 11.66%（快照 2026-12-31 15:35:45）。东财实时行情获取失败</p>
+<p class="note fail">东财实时行情（最新价 / 涨跌幅 / 成交额 / 换手率）获取失败（ConnectionError），上表竞价涨幅均以新浪快照真实数据计算，未编造或推算填充；换手率 = 成交量 ÷ 流通股本 × 100，流通股本 = 流通市值 ÷ 昨收。</p>
+</details>
+<p class="note">封流比 = 封板资金 ÷ 流通市值 × 100。筛选门槛：封流比 ≥ 2.0%、炸板次数 = 0、首次封板 ≤ 10:00:00、连板数 ≤ 3；按封流比降序取前 5，实际全条件合格 3 只，未放宽或凑数。</p>
+</section>
+</body></html>
