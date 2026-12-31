@@ -434,11 +434,21 @@ body.dark .tl-live-box .tl-tbl td{border-bottom-color:rgba(73,149,255,.12)}
 .cand-dot.wait{background:var(--orange)}
 .cand-compliance{font-size:12px;color:var(--text-secondary);background:var(--card-bg);border:1px dashed var(--card-border);
   border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:10px}
+.cand-head-left{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cand-themeview{display:inline-flex;background:var(--gray-light);border:1px solid var(--card-border);border-radius:9px;padding:3px;gap:3px}
+.cand-themeview label{display:inline-flex;align-items:center;font:inherit;font-size:12.5px;font-weight:600;padding:6px 14px;
+  border-radius:7px;color:var(--text-secondary);cursor:pointer;transition:all .18s;white-space:nowrap;user-select:none}
+.cand-themeview label.on{background:var(--primary);color:#fff;box-shadow:0 2px 6px rgba(26,115,232,.25)}
+.cand-themeview input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.cand-theme-more{font:inherit;font-size:11.5px;color:var(--text-secondary);background:none;border:0;
+  cursor:pointer;text-decoration:underline;padding:4px 8px}
+.cand-theme-more:hover{color:var(--primary)}
 .cand-theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}
 .cand-theme{background:var(--card-bg);border:1px solid var(--card-border);border-left:3px solid var(--primary);
   border-radius:var(--radius-sm);padding:10px 12px;cursor:pointer;transition:all .18s}
 .cand-theme:hover{border-color:var(--primary);box-shadow:0 4px 14px rgba(26,115,232,.14)}
-.cand-theme.weak{border-left-color:var(--text-light)}
+.cand-theme.weak{border-left-color:var(--text-light);opacity:.55;filter:grayscale(.45)}
+.cand-theme.weak:hover{opacity:.82;filter:grayscale(.18)}
 .cand-theme-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .cand-theme-name{font-weight:700;font-size:13.5px}
 .cand-theme-link{margin-left:auto;font-size:11px;color:var(--primary)}
@@ -1016,9 +1026,16 @@ const SNAP_DATA = {"snaps": [{"date": "20261231", "data_date": "20261231", "requ
         口径说明：题材分组按血缘配置父子合并（basis = 人工血缘配置[假设]）；标签仅作客观结构归类；0-100 分为四维统计描述，≥80 分置顶高亮；「脉冲无跟风（假异动）」灰度弱化。数据接口未就绪时仅显示空态，不填充虚构数值。
       </div>
       <div class="card">
-        <div class="card-head"><h2>🧬 题材分组 · 板块效应统计</h2>
-          <span class="hint">按父主题材合并 · 点击卡片跳转产业血缘页面对应产业链表格</span></div>
+        <div class="card-head">
+          <div class="cand-head-left"><h2>🧬 题材分组 · 板块效应统计</h2>
+            <span class="hint">按父主题材合并 · 点击卡片跳转产业血缘页面对应产业链表格</span></div>
+          <div class="cand-themeview" role="radiogroup" aria-label="题材视图切换">
+            <label id="cdViewMainLbl" class="on"><input type="radio" name="cdThemeView" value="main" checked onchange="cdSetThemeView('main')">精简主线视图</label>
+            <label id="cdViewFullLbl"><input type="radio" name="cdThemeView" value="full" onchange="cdSetThemeView('full')">完整全题材视图</label>
+          </div>
+        </div>
         <div class="cand-theme-grid" id="cdThemes"></div>
+        <div id="cdThemesFoot"></div>
       </div>
       <div class="card">
         <div class="card-head"><h2>📊 全市场涨停梯队 · 四维统计与客观标签</h2>
@@ -3064,7 +3081,7 @@ pvAutoPull();
   const cdMeta=(CD&&CD.meta)||{};
   const cdCurves=(CD&&CD.curves)||{};
   const cdBackrows=(CD&&CD.backrows)||{};
-  window.cdState={mode:cdMeta.mode||'close',auto:true,as_of:cdMeta.as_of||'—',
+  window.cdState={mode:cdMeta.mode||'close',auto:true,theme_view:'main',as_of:cdMeta.as_of||'—',
     pendingSince:null,suppressed:0,lastPoll:Date.now(),debounce_sec:cdMeta.debounce_sec||180,poll_sec:cdMeta.poll_sec||60};
   window.cdStage='';
   function cdTradingNow(){const d=new Date(),w=d.getDay(),hm=d.getHours()*60+d.getMinutes();
@@ -3085,17 +3102,52 @@ pvAutoPull();
       ['模式',cdState.mode==='live'?'盘中实时':'收盘涨停池']];
     el.innerHTML=items.map(([k,v])=>'<span class="kpi">'+k+'：<b>'+cdEsc(v)+'</b></span>').join('');
   }
-  function cdRenderThemes(){
-    const el=document.getElementById('cdThemes'); if(!el)return;
-    if(!cdThemes.length){el.innerHTML=cdEmpty('题材分组数据待真源表写入 · 不填充虚构统计');return;}
-    el.innerHTML=cdThemes.map(t=>'<div class="cand-theme '+((t.zt_count||0)<=1?'weak':'')+'" onclick="cdOpenLineage(\''+cdEsc(t.theme_parent).replace(/'/g,"\\'")+'\')">'+
+  // 题材卡片客观统计过滤与排序（仅展示规则；不改变任何字段、标签与打分口径）
+  function cdPassCondA(t){return (Number(t.zt_count)||0)>=3||(Number(t.max_lbc)||0)>=2;}
+  function cdPassCondB(t){return t.effect_state==='板效应成形';}
+  function cdPassMainFilter(t){return cdPassCondA(t)&&cdPassCondB(t);}
+  function cdThemeRank(t){
+    const st=t.effect_state==='板效应成形'?2:(t.effect_state==='同步抬升'?1:0);
+    return [st,Number(t.max_lbc)||0,Number(t.zt_count)||0,
+      t.fund_synergy==null||t.fund_synergy===''?-1:Number(t.fund_synergy)];
+  }
+  function cdSortedThemes(){
+    return cdThemes.slice().sort((a,b)=>{
+      const A=cdThemeRank(a),B=cdThemeRank(b);
+      for(let i=0;i<A.length;i++){if(A[i]!==B[i])return B[i]-A[i];}
+      return String(a.theme_parent||'').localeCompare(String(b.theme_parent||''),'zh-CN');
+    });
+  }
+  function cdThemeCard(t,weak){
+    return '<div class="cand-theme '+(weak?'weak':'')+'" onclick="cdOpenLineage(\''+cdEsc(t.theme_parent).replace(/'/g,"\\'")+'\')">'+
       '<div class="cand-theme-top"><span class="cand-theme-name">'+cdEsc(t.theme_parent)+'</span>'+
       '<span class="badge b-blue">'+cdEsc(t.effect_state||'—')+'</span><span class="cand-theme-link">查看产业链 →</span></div>'+
       '<div class="cand-theme-metrics"><span>涨停 <b>'+cdInt(t.zt_count)+'</b></span><span>5分同步 <b>'+cdInt(t.sync_up_count)+'</b></span>'+
       '<span>资金协同 <b>'+cdNum(t.fund_synergy)+'</b></span><span>主力净流入 <b>'+cdNum(t.net_main_yi,'亿')+'</b></span><span>最高 <b>'+cdEsc(t.max_lbc==null?'—':t.max_lbc+'板')+'</b></span>'+
       (t.fake_count?'<span>假异动 <b>'+cdEsc(t.fake_count)+'</b></span>':'')+'</div>'+
-      '<div class="cand-theme-children">归入子题材：'+cdEsc((t.child_themes_json||[]).slice(0,5).join(' / '))+'</div></div>').join('');
+      '<div class="cand-theme-children">归入子题材：'+cdEsc((t.child_themes_json||[]).slice(0,5).join(' / '))+'</div></div>';
   }
+  function cdRenderThemes(){
+    const el=document.getElementById('cdThemes'),foot=document.getElementById('cdThemesFoot'); if(!el)return;
+    if(!cdThemes.length){el.innerHTML=cdEmpty('题材分组数据待真源表写入 · 不填充虚构统计');if(foot)foot.innerHTML='';return;}
+    const view=window.cdState.theme_view==='full'?'full':'main';
+    const sorted=cdSortedThemes();
+    const list=view==='main'?sorted.filter(cdPassMainFilter):sorted;
+    el.innerHTML=list.length?list.map(t=>cdThemeCard(t,view==='full'&&!cdPassMainFilter(t))).join('')
+      :cdEmpty('当前视图暂无符合统计条件的题材 · 可切换【完整全题材视图】查看全部');
+    if(foot)foot.innerHTML=view==='main'
+      ?'<div style="text-align:center;margin-top:9px"><button type="button" class="cand-theme-more" onclick="cdSetThemeView(\'full\')">展开全部题材</button></div>'
+      :'';
+  }
+  window.cdSetThemeView=function(v){
+    window.cdState.theme_view=v==='full'?'full':'main';
+    const isMain=window.cdState.theme_view==='main';
+    const ml=document.getElementById('cdViewMainLbl'),fl=document.getElementById('cdViewFullLbl');
+    if(ml)ml.classList.toggle('on',isMain);
+    if(fl)fl.classList.toggle('on',!isMain);
+    document.querySelectorAll('input[name=cdThemeView]').forEach(r=>{r.checked=(r.value===(isMain?'main':'full'));});
+    cdRenderThemes();
+  };
   function cdRenderStocks(){
     const el=document.getElementById('cdStockBody'); if(!el)return;
     if(!cdStocks.length){el.innerHTML='<tr><td colspan="15">'+cdEmpty('收盘涨停池 / 盘中梯队数据待真源表写入 · 不填充虚构标的与分值')+'</td></tr>';return;}
